@@ -179,6 +179,16 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
 </style>
 </head>
 <body>
+<!-- Login Gate — Google login MANDATORY: login na korle hisab khulbe na -->
+<div id="loginGate" style="display:none;position:fixed;inset:0;z-index:9999;background:#12242d;color:#fff;align-items:center;justify-content:center;padding:1.2rem">
+  <div style="max-width:420px;width:100%;text-align:center;background:#1b323d;border:2px solid #0c6b58;border-radius:16px;padding:1.6rem 1.2rem">
+    <div style="font-size:2rem">🔐</div>
+    <div style="font-weight:800;font-size:1.3rem;margin-top:.4rem">TISA DIGITAL SERVICES</div>
+    <p style="color:#cfe0e6;margin-top:.5rem">Age Google diye Login koro — login na korle hisab khulbe na. Login korle phone ar PC te same data pabe.</p>
+    <button class="btn primary" type="button" id="btnGateLogin" style="font-size:1.05rem;padding:.75rem 1.4rem;margin-top:.9rem">Google diye Login</button>
+    <p style="color:#7e97a1;font-size:.85rem;margin-top:.8rem" id="gateNote">Login er jonno internet lagbe.</p>
+  </div>
+</div>
 <!-- Shutter — dhore upore tulle ba button chaple dokan khulbe -->
 <div id="shutterOverlay" role="dialog" aria-label="Dokaner shutter">
   <div class="shutter-door" id="shutterDoor" tabindex="0" role="button" aria-label="Shutter dhore upore tolo — dokan khulbe">
@@ -1660,6 +1670,14 @@ function updateFirebaseUI(){
     :"Login hoyeche ("+(fbUser.email||"")+") — phone ar PC te same data sync hobe.";
   var lg=$("btnGoogleLogin"); if(lg) lg.textContent=fbUser?("Logout ("+(fbUser.email||"")+")"):"Google diye Login";
   var lo=$("btnGoogleLogout"); if(lo) lo.style.display=fbUser?"":"none";
+  /* Login Gate — Firebase ON thakle login mandatory: login na hole gate dekhabe */
+  var gate=$("loginGate");
+  if(gate){
+    var showGate=on&&!fbUser;
+    gate.style.display=showGate?"flex":"none";
+    var gn=$("gateNote");
+    if(gn) gn.textContent=showGate?(typeof firebase==="undefined"?"Internet lagbe — Firebase SDK load hoyni, online hoye app ta abar kholo.":"Login er jonno internet lagbe."):"";
+  }
 }
 /* Cloud doc merge: id diye dedupe; du dik e thakle je dik er
    updatedAt notun, sei dik er record ta neya hoy; sudhu ek dik e
@@ -1741,7 +1759,7 @@ function fbLogout(){
     fbAuth.signOut().then(function(){ toast("Logout hoye geche"); }).catch(function(){ toast("Logout hoyni — abar chesta koro"); });
   });
 }
-$("btnGoogleLogin").addEventListener("click",function(){
+function doGoogleLogin(){
   if(!firebaseEnabled()){
     toast("Google Login er jonno age free Firebase key bosate hobe — README-BN.md dekho");
     alert("Google Login ekhono ON hoy ni.\n\nFree te korte README-BN.md er 'Firebase (optional)' step ta dekho:\n1) console.firebase.google.com e free project banao\n2) Web app add kore key gulo firebase-config.js e bosao\n3) enabled: true koro\n\nKey na bosale app local save + backup diyei cholbe.");
@@ -1761,7 +1779,9 @@ $("btnGoogleLogin").addEventListener("click",function(){
     else if(code==="auth/cancelled-popup-request") toast("Abar chesta koro");
     else toast("Login hoyni — internet dekho, abar chesta koro");
   });
-});
+}
+$("btnGoogleLogin").addEventListener("click",doGoogleLogin);
+var _gateBtn=$("btnGateLogin"); if(_gateBtn) _gateBtn.addEventListener("click",doGoogleLogin);
 var _loBtn=$("btnGoogleLogout"); if(_loBtn) _loBtn.addEventListener("click",fbLogout);
 $("btnSyncNow").addEventListener("click",cloudSyncNow);
 var _sndTest=$("btnSoundTest"); if(_sndTest) _sndTest.addEventListener("click",testSound);
