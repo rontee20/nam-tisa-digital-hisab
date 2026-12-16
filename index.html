@@ -1771,13 +1771,25 @@ function doGoogleLogin(){
     return;
   }
   var provider=new firebase.auth.GoogleAuthProvider();
-  fbAuth.signInWithPopup(provider).then(function(){
-    toast("Google login hoye geche");
-  }).catch(function(e){
+  /* Phone / PWA te popup bondho hoye jay, tai redirect diye login —
+     Google login kore app e fire asbe, tarpor gate nijei sore jabe. */
+  fbAuth.signInWithRedirect(provider).catch(function(e){
     var code=(e&&e.code)||"";
     if(code==="auth/popup-blocked"||code==="auth/popup-closed-by-user") toast("Popup bondho hoye geche — abar chesta koro, popup allow koro");
     else if(code==="auth/cancelled-popup-request") toast("Abar chesta koro");
+    else if(code==="auth/unauthorized-domain") toast("Login hoyni — Firebase e site er domain authorize kora nei, ektu pore abar chesta koro");
     else toast("Login hoyni — internet dekho, abar chesta koro");
+  });
+}
+/* Redirect login theke fire ele result ta dhoro (vul hole toast dekhabe) */
+function handleRedirectResult(){
+  if(typeof firebase==="undefined"||!initFirebase()) return;
+  fbAuth.getRedirectResult().then(function(res){
+    if(res&&res.user) toast("Google login hoye geche");
+  }).catch(function(e){
+    var code=(e&&e.code)||"";
+    if(code==="auth/unauthorized-domain") toast("Login hoyni — Firebase e site er domain authorize kora nei");
+    else if(code) toast("Login hoyni — internet dekho, abar chesta koro");
   });
 }
 $("btnGoogleLogin").addEventListener("click",doGoogleLogin);
@@ -1809,7 +1821,7 @@ $("eDate").value=todayStr();
 $("dDate").value=todayStr();
 $("duDate").value=todayStr();
 $("mMonth").value=monthStr();
-fillCategories(); updateAepsHint(); updateSoundUI(); initFirebase(); updateFirebaseUI();
+fillCategories(); updateAepsHint(); updateSoundUI(); initFirebase(); handleRedirectResult(); updateFirebaseUI();
 $("page-dashboard").classList.add("active");
 render();
 renderSearch();
