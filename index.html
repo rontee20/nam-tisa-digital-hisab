@@ -266,7 +266,7 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
       </section>
 
       <section class="tab-page" id="page-daily">
-        <div class="page-head"><div><h1>Diner Hisab</h1><p class="sub">Prottek diner income ar khorcha entry dao, din bachai kore dekho. Recharge / Bill Payment e mot taka ar lav alada lekho — lav tai hisab e jabe, baki ta amar taka.</p></div></div>
+        <div class="page-head"><div><h1>Diner Hisab</h1><p class="sub">Prottek diner income ar khorcha entry dao, din bachai kore dekho. Lav er ghore icche hole lav lekho — khali rakhle puro taka tai lav hobe; ₹100 te lav ₹10 likhle baki ₹90 amar taka hobe.</p></div></div>
         <div class="card" style="margin-bottom:1rem">
           <h2>Notun entry</h2>
           <form id="entryForm">
@@ -275,7 +275,7 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
               <div><label>Dhoron</label><div class="seg" id="eTypeSeg"><button type="button" data-t="income" class="on-inc">Income (Aay)</button><button type="button" data-t="expense">Expense (Khorcha)</button></div></div>
               <div><label for="eCategory">Category / Kaj</label><select id="eCategory"></select><p class="hint" id="aepsHint">AEPS e <b>Taka</b> ghore sudhu tomar <b>lav / commission</b> er taka lekho. Customer er asol taka ta Note e likhe dao.</p></div>
               <div><label for="eAmount">Taka (₹)</label><input type="number" id="eAmount" min="1" step="any" inputmode="decimal" placeholder="0" required /></div>
-              <div id="eLavWrap" style="display:none"><label for="eLav">Lav / Profit (₹) — sudhu Recharge / Bill Payment</label><input type="number" id="eLav" min="0" step="any" inputmode="decimal" placeholder="Jemon: 10" /><p style="font-size:.82rem;color:var(--ink3);margin-top:.3rem">Uporer <b>Taka</b> ghore puro taka (jemon ₹100), ekhane sudhu <b>lav</b> (jemon ₹10). Baki ₹90 <b>amar taka</b> hisabe alada dekhabe — lav-e jog hobe na.</p></div>
+              <div id="eLavWrap" style="display:none"><label for="eLav">Lav / Profit (₹) — icche hole lekho</label><input type="number" id="eLav" min="0" step="any" inputmode="decimal" placeholder="Khali rakhle puro taka tai lav hobe" /><p style="font-size:.82rem;color:var(--ink3);margin-top:.3rem">Khali rakhle <b>puro taka tai lav</b> hobe. Jemon ₹100 likhe lav ₹10 likhle, baki ₹90 <b>amar taka</b> hobe — lav-e jog hobe na.</p></div>
               <div class="span2" id="eSplitPreview" style="grid-column:span 2"></div>
               <div><label>Payment</label><div class="seg" id="eMethodSeg"><button type="button" data-m="Cash" class="on">Cash</button><button type="button" data-m="UPI">UPI</button></div></div>
               <div><label for="eName">Customer er nam (baki/search er jonno)</label><input type="text" id="eName" list="nameList" placeholder="Nam likhlei ager spelling suggest hobe" autocomplete="off" /></div>
@@ -1019,7 +1019,7 @@ function updateAepsHint(){
   var c=$("eCategory")?$("eCategory").value:"";
   h.className="hint"+(String(c).indexOf("AEPS")===0?" show":"");
   var lw=$("eLavWrap");
-  if(lw) lw.style.display=(entryType==="income"&&isRechargeBillCat(c))?"":"none";
+  if(lw) lw.style.display=(entryType==="income")?"":"none";
   updateEntrySplit();
 }
 /* ---------- Entry form e live Lav vs Amar Taka split — sob category te ---------- */
@@ -1037,10 +1037,13 @@ function updateEntrySplit(){
     return;
   }
   var tmp={type:"income",category:cat,amount:amt,note:$("eNote")?$("eNote").value:""};
-  if(isRechargeBillCat(cat)){
-    var lv=Number($("eLav")?$("eLav").value:"")||0;
-    if(lv<0) lv=0; if(lv>amt) lv=amt;
-    tmp.lav=lv;
+  var lavRaw=$("eLav")?$("eLav").value:"";
+  if(lavRaw===""||lavRaw==null){
+    tmp.lav=amt; /* khali rakhle puro taka tai lav */
+  }else{
+    var lv2=Number(lavRaw)||0;
+    if(lv2<0) lv2=0; if(lv2>amt) lv2=amt;
+    tmp.lav=lv2;
   }
   var lav=lavOf(tmp), amar=amarOf(tmp);
   box.innerHTML='<div class="split3">'
@@ -1073,10 +1076,11 @@ $("entryForm").addEventListener("submit",function(ev){
   var amt=Number($("eAmount").value);
   if(!amt||amt<=0){toast("Sothik taka lekho");return;}
   var newEntry={id:uid(),date:$("eDate").value||todayStr(),type:entryType,category:$("eCategory").value,amount:amt,method:entryMethod,name:$("eName").value.trim(),phone:$("ePhone").value.trim(),note:$("eNote").value.trim()};
-  if(entryType==="income"&&isRechargeBillCat(newEntry.category)){
-    var lv=Number($("eLav").value)||0;
+  if(entryType==="income"){
+    var lvRaw=$("eLav").value;
+    var lv=(lvRaw===""||lvRaw==null)?amt:(Number(lvRaw)||0);
     if(lv<0) lv=0; if(lv>amt) lv=amt;
-    newEntry.lav=lv;
+    newEntry.lav=lv; /* khali rakhle puro taka tai lav; likhle baki ta amar taka */
   }
   state.entries.push(newEntry);
   save();

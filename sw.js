@@ -2,7 +2,7 @@
    Hosting (Netlify / GitHub Pages) theke cholle ei file ta app ta
    phone/PC te install korte ar offline khulte sahajjo kore.
    file:// diye khulle service worker cholbe na — seta normal, app tobu cholbe. */
-var CACHE_NAME = "tisa-hisab-v7";
+var CACHE_NAME = "tisa-hisab-v8";
 var FILES_TO_CACHE = [
   "./",
   "index.html",
