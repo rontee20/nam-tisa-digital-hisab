@@ -1,34 +1,29 @@
 /* ============================================================
-   TISA DIGITAL SERVICES — Firebase config (OPTIONAL, FREE)
+   TISA DIGITAL SERVICES — Firebase config (FREE, Spark plan)
    ------------------------------------------------------------
-   Eta ekhono OFF ache — tai Google Login kaj korbe na, kintu
-   app puro cholbe (local save + backup file).
+   Google Login + cloud sync ON ache.
+   Project: tisa-hisab (account: unlimited3trick@gmail.com)
+   Google sign-in Enabled, Firestore: asia-south1 (Mumbai),
+   production mode, Analytics OFF, kono billing nei.
 
-   Google Login + phone/PC cloud sync FREE te ON korte:
-   1) console.firebase.google.com e jao (nijer Gmail diye login)
-   2) "Add project" → nam dao (jemon: tisa-hisab) → Google Analytics OFF
-      kore Create project (Spark plan = FREE, kono card lagbe na)
-   3) Project er vitore: Build → Authentication → Sign-in method →
-      Google → Enable koro
-   4) Build → Firestore Database → Create database → Start in
-      production mode → Location: asia-south1 (Mumbai) → Enable
-   5) Project settings (gear icon) → Your apps → Web app (</>) add koro
-      → sekhan theke firebaseConfig er value gulo pabe
-   6) Niche PASTE_... jaigagulote sei value gulo bosao,
-      ar enabled: false er bodle enabled: true koro
-   7) Tarpor index.html e Firebase SDK jog korte hobe (README-BN.md er
-      "Firebase SDK" step ta dekho) — SDK na bosale sudhu key bosaleo
-      sync cholbe na.
+   Firestore Rules e sudhu nijer document e access dite hobe
+   (Firestore Database → Rules) — na dile sync cholbe na:
+     match /users/{userId} {
+       allow read, write: if request.auth != null
+         && request.auth.uid == userId;
+     }
 
-   KEY / PASSWORD KAUKE DIO NA. Ei file ta sudhu tomar nijer
-   hosting e thakbe — public repo te dile key ta sobai dekhte pabe.
+   NOTE: niche apiKey ta Firebase web app er public identifier —
+   eta password/key na. Data ke protect kore Firestore Rules
+   (uporer rule), apiKey diye na. Tao ei file ta sudhu tomar
+   nijer hosting/file e rakho, public jaigai share koro na.
    ============================================================ */
 window.TISA_FIREBASE_CONFIG = {
-  enabled: false,
-  apiKey: "PASTE_API_KEY_HERE",
-  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-  projectId: "PASTE_PROJECT_ID",
-  storageBucket: "PASTE_PROJECT_ID.appspot.com",
-  messagingSenderId: "PASTE_SENDER_ID",
-  appId: "PASTE_APP_ID"
+  enabled: true,
+  apiKey: "AIzaSyCu4_a8qlgOkwt_IydWg84w1jZd9oewVGw",
+  authDomain: "tisa-hisab.firebaseapp.com",
+  projectId: "tisa-hisab",
+  storageBucket: "tisa-hisab.firebasestorage.app",
+  messagingSenderId: "788848315709",
+  appId: "1:788848315709:web:cf92941cffb42f44d58954"
 };

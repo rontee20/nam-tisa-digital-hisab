@@ -440,10 +440,11 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
           </div>
           <div style="display:flex;flex-direction:column;gap:1rem">
             <div class="card">
-              <h2>Google Login / Cloud Sync (optional, free)</h2>
-              <p style="color:var(--ink2)">Firebase key na bosale ei button kaj korbe na — kono taka lagbe na, kintu key bosate hobe. README-BN.md te free Firebase project bananor step ache.</p>
+              <h2>Google Login / Cloud Sync (free)</h2>
+              <p style="color:var(--ink2)">Google Login ON ache (Firebase project: tisa-hisab, free). Login korle phone ar PC — du jaiga thekei same hisab dekhbe, ar data Google cloud e safe thakbe.</p>
               <div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap">
                 <button class="btn primary" type="button" id="btnGoogleLogin">Google diye Login</button>
+                <button class="btn" type="button" id="btnGoogleLogout" style="display:none">Logout</button>
                 <button class="btn" type="button" id="btnSyncNow">☁ Sync koro</button>
               </div>
               <p style="color:var(--ink3);font-size:.88rem;margin-top:.6rem" id="syncNote">Firebase OFF thakleo app puro cholbe — local save + backup file diyei data safe thakbe.</p>
@@ -507,6 +508,9 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
 
 <datalist id="nameList"></datalist>
 <div class="toast" id="toast" role="status"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 (function(){
@@ -558,7 +562,7 @@ var NAV=[
   {id:"dashboard",label:"Dashboard"},{id:"daily",label:"Diner Hisab"},{id:"monthly",label:"Maser Hisab"},
   {id:"dues",label:"Baki"},{id:"customers",label:"Customer List"},{id:"search",label:"Search"},{id:"backup",label:"Backup & Restore"}
 ];
-function blankState(){return {entries:[],dues:[]};}
+function blankState(){return {entries:[],dues:[],updatedAt:0};}
 var state=blankState();
 try{
   var raw=localStorage.getItem(KEY);
@@ -567,7 +571,12 @@ try{
 }catch(e){ if(window.__EMBEDDED_DATA__) state=window.__EMBEDDED_DATA__; }
 if(!Array.isArray(state.entries)) state.entries=[];
 if(!Array.isArray(state.dues)) state.dues=[];
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+if(typeof state.updatedAt!=="number"||!isFinite(state.updatedAt)) state.updatedAt=0;
+function save(){
+  state.updatedAt=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}
+  scheduleCloudUpload();
+}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 
 /* ---------- helpers ---------- */
@@ -1586,7 +1595,13 @@ function renderBackup(){
     +'<div class="kv"><span>Customer List-e nam</span><b class="num">'+customersAgg().length+' jon</b></div>';
 }
 
-/* ---------- Firebase placeholder — key na bosale Google Login kaj korbe na ---------- */
+/* ---------- Firebase Google Login + cloud sync (project: tisa-hisab) ----------
+   Cloud e sudhu login kora user er nijer ekta document thake:
+   users/{uid} = {entries, dues, updatedAt}.
+   Firestore Rules e sudhu oi user kei access dite hobe, na dile
+   production-mode rules sob request deny korbe.
+   SDK / internet na thakle (offline, file://) app puro local ei cholbe. */
+var fbApp=null, fbAuth=null, fbDb=null, fbUser=null, fbCloudTimer=null;
 function firebaseCfg(){
   try{return window.TISA_FIREBASE_CONFIG||null;}catch(e){return null;}
 }
@@ -1594,11 +1609,121 @@ function firebaseEnabled(){
   var c=firebaseCfg();
   return !!(c&&c.enabled===true&&c.apiKey&&String(c.apiKey).indexOf("PASTE_")!==0&&c.projectId);
 }
+function fbReady(){
+  return !!(firebaseEnabled()&&typeof firebase!=="undefined"&&fbApp&&fbAuth&&fbDb);
+}
+function initFirebase(){
+  if(!firebaseEnabled()) return false;
+  if(typeof firebase==="undefined") return false;
+  try{
+    if(fbApp) return true;
+    if(firebase.apps&&firebase.apps.length){ fbApp=firebase.apps[0]; }
+    else { fbApp=firebase.initializeApp(firebaseCfg()); }
+    fbAuth=firebase.auth();
+    fbDb=firebase.firestore();
+    fbAuth.onAuthStateChanged(function(user){
+      fbUser=user||null;
+      updateFirebaseUI();
+      if(user){ downloadCloud(false); }
+    });
+    return true;
+  }catch(e){ fbApp=null; fbAuth=null; fbDb=null; return false; }
+}
 function updateFirebaseUI(){
   var on=firebaseEnabled();
-  var st=$("firebaseStatus"); if(st) st.textContent=on?"ON — Google login + cloud sync ready":"OFF — firebase-config.js e key bosale ON hobe";
-  var ss=$("syncStatus"); if(ss) ss.textContent=on?"☁ Cloud sync ON":"Local save ON";
-  var sn=$("syncNote"); if(sn) sn.textContent=on?"Firebase ON — Google diye login kore phone ar PC te same data pabe.":"Firebase OFF thakleo app puro cholbe — local save + backup file diyei data safe thakbe.";
+  var st=$("firebaseStatus");
+  if(st){
+    if(!on) st.textContent="OFF — firebase-config.js e key bosale ON hobe";
+    else if(!fbUser) st.textContent="ON — login kora hoy ni (tisa-hisab)";
+    else st.textContent="ON — login: "+(fbUser.email||fbUser.uid);
+  }
+  var ss=$("syncStatus"); if(ss) ss.textContent=(on&&fbUser)?"☁ Cloud sync ON":(on?"Cloud sync — login korlei ON":"Local save ON");
+  var sn=$("syncNote");
+  if(sn) sn.textContent=(!on)?"Firebase OFF thakleo app puro cholbe — local save + backup file diyei data safe thakbe."
+    :(!fbUser)?"Firebase ON (tisa-hisab) — Google diye login kore phone ar PC te same data pabe."
+    :"Login hoyeche ("+(fbUser.email||"")+") — phone ar PC te same data sync hobe.";
+  var lg=$("btnGoogleLogin"); if(lg) lg.textContent=fbUser?("Logout ("+(fbUser.email||"")+")"):"Google diye Login";
+  var lo=$("btnGoogleLogout"); if(lo) lo.style.display=fbUser?"":"none";
+}
+/* Cloud doc merge: id diye dedupe; du dik e thakle je dik er
+   updatedAt notun, sei dik er record ta neya hoy; sudhu ek dik e
+   thaka record sob somoy rakha hoy. */
+function mergeCloudData(cloud){
+  var cEntries=Array.isArray(cloud.entries)?cloud.entries:[];
+  var cDues=Array.isArray(cloud.dues)?cloud.dues:[];
+  var cUpdated=Number(cloud.updatedAt)||0;
+  var lUpdated=Number(state.updatedAt)||0;
+  if(state.entries.length===0&&state.dues.length===0){
+    state.entries=cEntries; state.dues=cDues; state.updatedAt=cUpdated; return "cloud";
+  }
+  if(cEntries.length===0&&cDues.length===0) return "upload";
+  var newerCloud=cUpdated>=lUpdated;
+  function mergeList(localList,cloudList){
+    var result=localList.slice(), idx={};
+    result.forEach(function(r,i){ if(r&&r.id) idx[r.id]=i; });
+    cloudList.forEach(function(r){
+      if(!r||!r.id){ result.push(r); return; }
+      if(idx[r.id]==null){ idx[r.id]=result.length; result.push(r); }
+      else if(newerCloud){ result[idx[r.id]]=r; }
+    });
+    return result;
+  }
+  state.entries=mergeList(state.entries,cEntries);
+  state.dues=mergeList(state.dues,cDues);
+  state.updatedAt=Math.max(lUpdated,cUpdated);
+  return "merged";
+}
+function uploadCloud(manual){
+  if(!fbReady()||!fbUser) return Promise.resolve(false);
+  var data={entries:state.entries,dues:state.dues,updatedAt:Number(state.updatedAt)||Date.now()};
+  return fbDb.collection("users").doc(fbUser.uid).set(data)
+    .then(function(){ if(manual) toast("Cloud e save holo"); return true; })
+    .catch(function(e){
+      if(manual) toast("Cloud e save hoyni — internet / Firestore rules dekho");
+      return false;
+    });
+}
+function scheduleCloudUpload(){
+  if(!fbReady()||!fbUser) return;
+  if(fbCloudTimer) clearTimeout(fbCloudTimer);
+  fbCloudTimer=setTimeout(function(){
+    if(typeof navigator!=="undefined"&&navigator.onLine===false) return;
+    uploadCloud(false);
+  },800);
+}
+function downloadCloud(manual){
+  if(!fbReady()||!fbUser){
+    if(manual) toast("Age Google diye login koro");
+    return Promise.resolve(false);
+  }
+  return fbDb.collection("users").doc(fbUser.uid).get()
+    .then(function(doc){
+      if(!doc.exists){ return uploadCloud(manual).then(function(){ return true; }); }
+      var how=mergeCloudData(doc.data()||{});
+      if(how==="upload"){ return uploadCloud(manual).then(function(){ return true; }); }
+      autoFix(); save(); refreshNameList(); render();
+      if(manual||how==="cloud") toast("Cloud theke data ana holo");
+      return true;
+    })
+    .catch(function(e){
+      if(manual) toast("Sync hoyni — internet dekho / Firestore rules dekho");
+      return false;
+    });
+}
+function cloudSyncNow(){
+  if(!firebaseEnabled()){ toast("Sync er jonno Firebase key lagbe — README-BN.md dekho"); return; }
+  if(!fbReady()){ toast("Internet lagbe — Firebase SDK load hoyni, online hoye abar chesta koro"); return; }
+  if(!fbUser){ toast("Age Google diye login koro"); return; }
+  downloadCloud(true).then(function(ok){
+    if(!ok) return;
+    uploadCloud(true).then(function(done){ if(done) toast("Cloud sync holo"); });
+  });
+}
+function fbLogout(){
+  if(!fbUser||!fbAuth) return;
+  askConfirm("Logout korbe?","Google account ("+(fbUser.email||"")+") theke logout hobe. Local data ei device ei thakbe, cloud er data muchbe na.",function(){
+    fbAuth.signOut().then(function(){ toast("Logout hoye geche"); }).catch(function(){ toast("Logout hoyni — abar chesta koro"); });
+  });
 }
 $("btnGoogleLogin").addEventListener("click",function(){
   if(!firebaseEnabled()){
@@ -1606,12 +1731,23 @@ $("btnGoogleLogin").addEventListener("click",function(){
     alert("Google Login ekhono ON hoy ni.\n\nFree te korte README-BN.md er 'Firebase (optional)' step ta dekho:\n1) console.firebase.google.com e free project banao\n2) Web app add kore key gulo firebase-config.js e bosao\n3) enabled: true koro\n\nKey na bosale app local save + backup diyei cholbe.");
     return;
   }
-  toast("Firebase key ache — kintu ei standalone file e Firebase SDK jog kora nei. README te SDK step ache.");
+  if(fbUser){ fbLogout(); return; }
+  if(typeof firebase==="undefined"||!initFirebase()){
+    toast("Internet lagbe — Firebase SDK load hoyni, online hoye abar chesta koro");
+    return;
+  }
+  var provider=new firebase.auth.GoogleAuthProvider();
+  fbAuth.signInWithPopup(provider).then(function(){
+    toast("Google login hoye geche");
+  }).catch(function(e){
+    var code=(e&&e.code)||"";
+    if(code==="auth/popup-blocked"||code==="auth/popup-closed-by-user") toast("Popup bondho hoye geche — abar chesta koro, popup allow koro");
+    else if(code==="auth/cancelled-popup-request") toast("Abar chesta koro");
+    else toast("Login hoyni — internet dekho, abar chesta koro");
+  });
 });
-$("btnSyncNow").addEventListener("click",function(){
-  if(!firebaseEnabled()){toast("Sync er jonno Firebase key lagbe — README-BN.md dekho");return;}
-  toast("Firebase key ache — SDK jog korle sync cholbe. README dekho.");
-});
+var _loBtn=$("btnGoogleLogout"); if(_loBtn) _loBtn.addEventListener("click",fbLogout);
+$("btnSyncNow").addEventListener("click",cloudSyncNow);
 $("btnSoundTest").addEventListener("click",testSound);
 var _dashTest=$("btnDashSoundTest"); if(_dashTest) _dashTest.addEventListener("click",testSound);
 function toggleSound(){
@@ -1637,7 +1773,7 @@ $("eDate").value=todayStr();
 $("dDate").value=todayStr();
 $("duDate").value=todayStr();
 $("mMonth").value=monthStr();
-fillCategories(); updateAepsHint(); updateSoundUI(); updateFirebaseUI();
+fillCategories(); updateAepsHint(); updateSoundUI(); initFirebase(); updateFirebaseUI();
 $("page-dashboard").classList.add("active");
 render();
 renderSearch();

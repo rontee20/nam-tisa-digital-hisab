@@ -13,7 +13,7 @@ Ei folder er sob file ek sathe rakhlei app cholbe. Internet charao cholbe (singl
 | `manifest.json` | PWA install er jonno (home screen icon, app nam) |
 | `sw.js` | Offline + install er jonno service worker (hosting e cholle kaj kore) |
 | `icon.svg`, `icon-192.png`, `icon-512.png` | App icon |
-| `firebase-config.js` | Google Login / cloud sync er key bosanor jaiga — ekhon OFF, key na bosaleo app cholbe |
+| `firebase-config.js` | Google Login / cloud sync er config — ON ache (project: tisa-hisab) |
 | `README-BN.md` | Ei file ta |
 
 ## Ja ja ache
@@ -55,7 +55,7 @@ Ei folder er sob file ek sathe rakhlei app cholbe. Internet charao cholbe (singl
 3. Repo → Settings → Pages → Branch: `main`, Folder: `/ (root)` → Save.
 4. Kichukhon por link pabe: `https://<tomar-username>.github.io/tisa-hisab/` — ei link tai app er link.
 
-> Hosting na korleo app cholbe — kintu tokhon phone ar PC te data alada alada thakbe (ek device er data onno device e jabe na). Sync chaile 3 nombor step (Firebase) lagbe.
+> Hosting na korleo app cholbe — kintu tokhon phone ar PC te data alada alada thakbe (ek device er data onno device e jabe na). Sync chaile 4 nombor step (Firebase) lagbe.
 
 ## 3) Free APK — PWABuilder diye (Play Store $25 lagbe na)
 
@@ -69,19 +69,32 @@ Play Store e tulte $25 lage, seta lagbe na. Phone e sideload APK banano jay free
 
 > APK na banaleo kono khoti nei — “Add to Home screen” korlei app er motoi cholbe.
 
-## 4) Google Login + phone/PC sync (optional, FREE — Firebase Spark plan)
+## 4) Google Login + phone/PC sync (DONE — FREE, Firebase Spark plan)
 
-**Key na bosaleo app puro cholbe.** Sudhu data ei device ei thakbe, ar backup file diye onno device e neya jabe. Sync chailei ei step lagbe — kono taka lagbe na (Spark plan free, card lagbe na).
+**✅ DONE — Firebase project `tisa-hisab` banano ache, Google Login ON, Firestore asia-south1 (Mumbai) e ache.** Google diye login kore phone ar PC — du jaiga thekei same data dekhbe, ar data Google cloud e thakbe bole phone haraleo / bodle geleo hisab harabe na. Kono taka lagbe na (Spark plan free, card lagbe na).
 
-1. `console.firebase.google.com` e jao (nijer Gmail diye login).
-2. **Add project** → nam dao (jemon `tisa-hisab`) → Google Analytics OFF kore **Create project**.
-3. Project er vitore: **Build → Authentication → Sign-in method → Google → Enable** koro.
-4. **Build → Firestore Database → Create database → Start in production mode → Location: asia-south1 (Mumbai) → Enable**.
-5. Project settings (gear icon) → **Your apps → Web app (`</>`)** add koro → sekhan theke `firebaseConfig` er value gulo pabe.
-6. `firebase-config.js` file ta kholo, `PASTE_...` jaigagulote sei value gulo bosao, ar `enabled: false` er bodle `enabled: true` koro.
-7. **Firebase SDK:** sudhu key bosalei sync cholbe na — `index.html` e Firebase SDK script jog korte hobe. Eta porer step; key bosanor por amake bolle ami SDK jog kore debo. SDK na thakle app e “Google diye Login” button chaple ekta message dekhabe je key bosate hobe.
+**⚠️ Ekta step baki — Firestore Rules (na korle sync cholbe na):** Firestore production mode e ache, tai default rules sob request deny kore. Console e jao: `console.firebase.google.com` → project `tisa-hisab` → **Build → Firestore Database → Rules** → nicheer rule ta bosiye **Publish** koro:
 
-**Sync ON hole:** Google diye login kore phone ar PC — du jaiga thekei same data dekhbe, ar data Google cloud e thakbe bole phone haraleo / bodle geleo hisab harabe na.
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
+```
+
+Ei rule mane: prottek user sudhu nijer `users/{uid}` document tai porte/likhte parbe, onno karor ta na. **apiKey ta password na** — eta Firebase web app er public identifier; data ke protect kore uporer Rules, apiKey diye na. Tao key ta public jaigai share koro na.
+
+**Kivabe kaj kore:** Backup page e **Google diye Login** chaple Google account diye login hobe; login holei cloud er data phone/PC te chole asbe, ar tarpor theke prottek entry ~1 second er modhye cloud e auto save hobe. **☁ Sync koro** chaple ekhoni manual sync hobe. Logout korle local data ei device ei thakbe, cloud er data muchbe na. Internet na thakle ba `index.html` file hisabe khulle (offline) app puro local ei cholbe — login/sync tokhon kaj korbe na, online hole abar cholbe.
+
+**Agekar step gulo (record hisabe):**
+1. `console.firebase.google.com` e giye **Add project** → nam `tisa-hisab` → Google Analytics OFF kore **Create project**.
+2. Project er vitore: **Build → Authentication → Sign-in method → Google → Enable**.
+3. **Build → Firestore Database → Create database → Start in production mode → Location: asia-south1 (Mumbai) → Enable**.
+4. Project settings → **Your apps → Web app (`</>`)** add kore `firebaseConfig` er value gulo `firebase-config.js` e bosano hoyeche, `enabled: true` kora hoyeche, ar `index.html` e Firebase SDK (v10.12.2, compat) jog kora hoyeche.
 
 ## 5) Backup — data jeno kono din na hare
 
@@ -94,4 +107,4 @@ Play Store e tulte $25 lage, seta lagbe na. Phone e sideload APK banano jay free
 
 - Kono paid account, Play Store $25, ba kono password/key amake dite hobe na.
 - Firebase key ta sudhu tomar nijer hosting/file e thakbe — public jaigai share koro na.
-- Firebase OFF thakle Google Login button kaj korbe na — eta ichha korei rakha, key na thakle vul kore login hobe na.
+- Firebase ON ache (project tisa-hisab) — Google Login button kaj kore; login na korle app local save + backup diyei cholbe.
