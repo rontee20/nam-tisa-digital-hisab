@@ -186,6 +186,11 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
     <div style="font-weight:800;font-size:1.3rem;margin-top:.4rem">TISA DIGITAL SERVICES</div>
     <p style="color:#cfe0e6;margin-top:.5rem">Age Google diye Login koro — login na korle hisab khulbe na. Login korle phone ar PC te same data pabe.</p>
     <button class="btn primary" type="button" id="btnGateLogin" style="font-size:1.05rem;padding:.75rem 1.4rem;margin-top:.9rem">Google diye Login</button>
+    <div style="color:#7e97a1;margin:.9rem 0 .4rem">— ba ID / Password diye —</div>
+    <input type="email" id="gateEmail" placeholder="Email ID" autocomplete="email" style="width:100%;padding:.65rem;border-radius:8px;border:1px solid #0c6b58;background:#0f2833;color:#fff;margin-bottom:.5rem" />
+    <input type="password" id="gatePass" placeholder="Password" autocomplete="current-password" style="width:100%;padding:.65rem;border-radius:8px;border:1px solid #0c6b58;background:#0f2833;color:#fff;margin-bottom:.5rem" />
+    <button class="btn amber" type="button" id="btnGateEmailLogin" style="width:100%;justify-content:center;padding:.7rem">Login koro</button>
+    <button class="btn" type="button" id="btnGateSignup" style="width:100%;justify-content:center;margin-top:.5rem;background:transparent;color:#9fd8c9">Notun ID banao (prothombar)</button>
     <p style="color:#7e97a1;font-size:.85rem;margin-top:.8rem" id="gateNote">Login er jonno internet lagbe.</p>
   </div>
 </div>
@@ -1792,6 +1797,31 @@ function handleRedirectResult(){
     else if(code) toast("Login hoyni — internet dekho, abar chesta koro");
   });
 }
+function doEmailLogin(signup){
+  if(!firebaseEnabled()){ toast("Login er jonno Firebase ON lagbe"); return; }
+  if(typeof firebase==="undefined"||!initFirebase()){
+    toast("Internet lagbe — Firebase SDK load hoyni, online hoye abar chesta koro");
+    return;
+  }
+  var email=(($("gateEmail")||{}).value||"").trim();
+  var pass=(($("gatePass")||{}).value||"");
+  if(!email||email.indexOf("@")===-1){ toast("Thik email ID likho"); return; }
+  if(pass.length<6){ toast("Password ontoto 6 okkhor hote hobe"); return; }
+  var p=signup?fbAuth.createUserWithEmailAndPassword(email,pass)
+              :fbAuth.signInWithEmailAndPassword(email,pass);
+  p.then(function(){ toast(signup?"Notun ID hoye geche — login hoye geche":"Login hoye geche"); })
+   .catch(function(e){
+    var code=(e&&e.code)||"";
+    if(code==="auth/user-not-found") toast("Ei ID te kono account nei — 'Notun ID banao' chapo");
+    else if(code==="auth/wrong-password") toast("Password vul hoyeche");
+    else if(code==="auth/email-already-in-use") toast("Ei email diye ID achei — Login koro");
+    else if(code==="auth/weak-password") toast("Password ontoto 6 okkhor hote hobe");
+    else if(code==="auth/invalid-email") toast("Thik email ID likho");
+    else toast("Login hoyni — internet dekho, abar chesta koro");
+  });
+}
+var _gateEmailBtn=$("btnGateEmailLogin"); if(_gateEmailBtn) _gateEmailBtn.addEventListener("click",function(){ doEmailLogin(false); });
+var _gateSignupBtn=$("btnGateSignup"); if(_gateSignupBtn) _gateSignupBtn.addEventListener("click",function(){ doEmailLogin(true); });
 $("btnGoogleLogin").addEventListener("click",doGoogleLogin);
 var _gateBtn=$("btnGateLogin"); if(_gateBtn) _gateBtn.addEventListener("click",doGoogleLogin);
 var _loBtn=$("btnGoogleLogout"); if(_loBtn) _loBtn.addEventListener("click",fbLogout);
