@@ -276,6 +276,7 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
               <div><label for="eCategory">Category / Kaj</label><select id="eCategory"></select><p class="hint" id="aepsHint">AEPS e <b>Taka</b> ghore sudhu tomar <b>lav / commission</b> er taka lekho. Customer er asol taka ta Note e likhe dao.</p></div>
               <div><label for="eAmount">Taka (₹)</label><input type="number" id="eAmount" min="1" step="any" inputmode="decimal" placeholder="0" required /></div>
               <div id="eLavWrap" style="display:none"><label for="eLav">Lav / Profit (₹) — sudhu Recharge / Bill Payment</label><input type="number" id="eLav" min="0" step="any" inputmode="decimal" placeholder="Jemon: 10" /><p style="font-size:.82rem;color:var(--ink3);margin-top:.3rem">Uporer <b>Taka</b> ghore puro taka (jemon ₹100), ekhane sudhu <b>lav</b> (jemon ₹10). Baki ₹90 <b>amar taka</b> hisabe alada dekhabe — lav-e jog hobe na.</p></div>
+              <div class="span2" id="eSplitPreview" style="grid-column:span 2"></div>
               <div><label>Payment</label><div class="seg" id="eMethodSeg"><button type="button" data-m="Cash" class="on">Cash</button><button type="button" data-m="UPI">UPI</button></div></div>
               <div><label for="eName">Customer er nam (baki/search er jonno)</label><input type="text" id="eName" list="nameList" placeholder="Nam likhlei ager spelling suggest hobe" autocomplete="off" /></div>
               <div><label for="ePhone">Phone (optional)</label><input type="tel" id="ePhone" placeholder="98XXXXXXXX" autocomplete="off" /></div>
@@ -1019,8 +1020,39 @@ function updateAepsHint(){
   h.className="hint"+(String(c).indexOf("AEPS")===0?" show":"");
   var lw=$("eLavWrap");
   if(lw) lw.style.display=(entryType==="income"&&isRechargeBillCat(c))?"":"none";
+  updateEntrySplit();
+}
+/* ---------- Entry form e live Lav vs Amar Taka split — sob category te ---------- */
+function updateEntrySplit(){
+  var box=$("eSplitPreview"); if(!box) return;
+  var amt=Number($("eAmount")?$("eAmount").value:"")||0;
+  var cat=$("eCategory")?$("eCategory").value:"";
+  if(entryType==="expense"){
+    box.innerHTML=amt>0?'<div class="split3"><div class="box"><div class="k">Khorcha</div><div class="v num" style="color:var(--red)">'+fmtMoney(amt)+'</div><div class="s">Khorcha te lav / amar taka hoy na</div></div></div>'
+      :'<p style="color:var(--ink3);font-size:.88rem">Taka likhle ekhane khorcha dekhabe.</p>';
+    return;
+  }
+  if(!amt||amt<=0){
+    box.innerHTML='<p style="color:var(--ink3);font-size:.88rem">Taka likhle ekhane <b>lav</b> ar <b>amar taka</b> alada dekhabe — sob category te.</p>';
+    return;
+  }
+  var tmp={type:"income",category:cat,amount:amt,note:$("eNote")?$("eNote").value:""};
+  if(isRechargeBillCat(cat)){
+    var lv=Number($("eLav")?$("eLav").value:"")||0;
+    if(lv<0) lv=0; if(lv>amt) lv=amt;
+    tmp.lav=lv;
+  }
+  var lav=lavOf(tmp), amar=amarOf(tmp);
+  box.innerHTML='<div class="split3">'
+    +'<div class="box"><div class="k">Mot taka</div><div class="v num">'+fmtMoney(amt)+'</div><div class="s">'+esc(cat)+'</div></div>'
+    +'<div class="box lavbox"><div class="k">Lav / Profit</div><div class="v num pos">'+fmtMoney(lav)+'</div><div class="s">Hisab e lav hisabe jabe</div></div>'
+    +'<div class="box amarbox"><div class="k">Amar taka</div><div class="v num" style="color:var(--amber)">'+fmtMoney(amar)+'</div><div class="s">Nijer taka — lav na</div></div>'
+    +'</div>';
 }
 $("eCategory").addEventListener("change",updateAepsHint);
+$("eAmount").addEventListener("input",updateEntrySplit);
+$("eLav").addEventListener("input",updateEntrySplit);
+$("eNote").addEventListener("input",updateEntrySplit);
 Array.prototype.forEach.call($("eTypeSeg").querySelectorAll("button"),function(b){
   b.addEventListener("click",function(){
     entryType=b.getAttribute("data-t");
@@ -1051,6 +1083,7 @@ $("entryForm").addEventListener("submit",function(ev){
   $("dDate").value=$("eDate").value;
   var paidAmt=entryType==="income"?amt:0;
   $("eAmount").value="";$("eLav").value="";$("eName").value="";$("ePhone").value="";$("eNote").value="";
+  updateEntrySplit();
   refreshNameList(); render();
   if(paidAmt>0) announcePayment(paidAmt);
   toast(entryType==="income"?"Income jog hoyeche":"Khorcha jog hoyeche");
