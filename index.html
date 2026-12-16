@@ -241,10 +241,9 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
           <h2>🔊 Payment Sound — sudhu mobile e</h2>
           <p style="color:var(--ink2)" id="dashSoundInfo">Phone e payment entry korle “10 received”, “20 received” bole shonabe.</p>
           <div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
-            <button class="btn primary" type="button" id="btnDashSoundTest" style="font-size:1.05rem;padding:.7rem 1.2rem">🔊 Sound Test — 20 received</button>
             <button class="btn" type="button" id="btnDashSoundToggle">Sound: ON</button>
           </div>
-          <p style="color:var(--ink3);font-size:.88rem;margin-top:.6rem">Sound sudhu phone e bajbe — PC te bajbe na. Phone e ekbar Sound Test chaplei voice chalu hobe.</p>
+          <p style="color:var(--ink3);font-size:.88rem;margin-top:.6rem">Sound sudhu phone e bajbe — PC te bajbe na. Sudhu entry korar pori sound hobe.</p>
         </div>
         <div style="height:1rem"></div>
         <div class="card overall-card" id="overallCard"><div id="dashOverall"></div></div>
@@ -433,7 +432,6 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
               <h2>Payment Sound — sudhu mobile e</h2>
               <p style="color:var(--ink2)" id="soundInfo">Phone e payment entry korle “10 received” bole shonabe. PC te sound hobe na.</p>
               <div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap">
-                <button class="btn" type="button" id="btnSoundTest">🔊 Sound test koro</button>
                 <button class="btn" type="button" id="btnSoundToggle">Sound: ON</button>
               </div>
             </div>
@@ -1748,7 +1746,7 @@ $("btnGoogleLogin").addEventListener("click",function(){
 });
 var _loBtn=$("btnGoogleLogout"); if(_loBtn) _loBtn.addEventListener("click",fbLogout);
 $("btnSyncNow").addEventListener("click",cloudSyncNow);
-$("btnSoundTest").addEventListener("click",testSound);
+var _sndTest=$("btnSoundTest"); if(_sndTest) _sndTest.addEventListener("click",testSound);
 var _dashTest=$("btnDashSoundTest"); if(_dashTest) _dashTest.addEventListener("click",testSound);
 function toggleSound(){
   soundMuted=!soundMuted;
