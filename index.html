@@ -22,23 +22,32 @@
   --blue:#1d5fae; --blue-soft:#e5eefb; --side:#12242d; --side-ink:#cfe0e6; --side-dim:#7e97a1;
   --shadow:0 1px 2px rgba(16,36,44,.06),0 4px 14px rgba(16,36,44,.05);
 }
-/* Protidin rong bodlay — 7 ta theme, tarikh onujayi auto */
-html[data-theme="1"]{--accent:#1d5fae;--accent-d:#144a8a;--accent-soft:#e5eefb}
-html[data-theme="2"]{--accent:#6d28d9;--accent-d:#5420a8;--accent-soft:#efe7fb}
-html[data-theme="3"]{--accent:#be185d;--accent-d:#9a1249;--accent-soft:#fbe7f0}
-html[data-theme="4"]{--accent:#b45309;--accent-d:#8c3f06;--accent-soft:#fdf0dd}
-html[data-theme="5"]{--accent:#15803d;--accent-d:#0f612e;--accent-soft:#e2f4e7}
-html[data-theme="6"]{--accent:#0f4c5c;--accent-d:#0a3742;--accent-soft:#e2eef0}
+/* Protidin rong bodlay — 7 ta AKDOM ALADA theme, tarikh onujayi auto.
+   Sudhu button na — puro app er rong bodlay: sidebar, uporer strip, top border, shutter er sign. */
+html[data-theme="0"]{--accent:#0c6b58;--accent-d:#095244;--accent-soft:#e2f2ee;--theme-side:#0c3b31;--theme-tint:#e2f2ee}
+html[data-theme="1"]{--accent:#1d5fae;--accent-d:#144a8a;--accent-soft:#e5eefb;--theme-side:#0f2f5c;--theme-tint:#e5eefb}
+html[data-theme="2"]{--accent:#6d28d9;--accent-d:#5420a8;--accent-soft:#efe7fb;--theme-side:#2e1065;--theme-tint:#efe7fb}
+html[data-theme="3"]{--accent:#be185d;--accent-d:#9a1249;--accent-soft:#fbe7f0;--theme-side:#5c0f33;--theme-tint:#fbe7f0}
+html[data-theme="4"]{--accent:#b45309;--accent-d:#8c3f06;--accent-soft:#fdf0dd;--theme-side:#4a2403;--theme-tint:#fdf0dd}
+html[data-theme="5"]{--accent:#15803d;--accent-d:#0f612e;--accent-soft:#e2f4e7;--theme-side:#0f3d1e;--theme-tint:#e2f4e7}
+html[data-theme="6"]{--accent:#b91c1c;--accent-d:#7f1212;--accent-soft:#fdeaea;--theme-side:#4c0a0a;--theme-tint:#fdeaea}
+body{border-top:8px solid var(--accent)}
+aside{background:var(--theme-side,var(--side))}
+.shop-strip{background:var(--theme-tint,var(--surface));border:2px solid var(--accent)}
+.shutter-door .sign{border:3px solid var(--accent);box-shadow:0 0 18px var(--accent),0 0 46px var(--accent-soft)}
+.shutter-bar{background:var(--theme-side,var(--side))}
+.theme-chip{display:inline-block;font-size:.8rem;font-weight:700;padding:.2rem .55rem;border-radius:99px;white-space:nowrap}
 @media (prefers-color-scheme: dark){
   :root{--bg:#0d1519;--surface:#16222a;--surface2:#1a2932;--ink:#e8f0f2;--ink2:#b3c4cb;--ink3:#7e97a1;
     --line:#2a3c45;--accent-soft:#123129;--amber-soft:#33270f;--red-soft:#38201c;--blue-soft:#16283d;--side:#0a1114;--side-ink:#d7e6eb;--side-dim:#6d8791;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25)}
-  html[data-theme="1"]{--accent:#6ea8e8;--accent-soft:#16283d}
-  html[data-theme="2"]{--accent:#a78bfa;--accent-soft:#241a3d}
-  html[data-theme="3"]{--accent:#f472b6;--accent-soft:#3a1a2b}
-  html[data-theme="4"]{--accent:#e8a33d;--accent-soft:#33270f}
-  html[data-theme="5"]{--accent:#4ade80;--accent-soft:#123129}
-  html[data-theme="6"]{--accent:#67c7d6;--accent-soft:#122a30}
+  html[data-theme="0"]{--accent:#2fae8f;--accent-soft:#123129;--theme-side:#0a2e26;--theme-tint:#123129}
+  html[data-theme="1"]{--accent:#6ea8e8;--accent-soft:#16283d;--theme-side:#0c2244;--theme-tint:#16283d}
+  html[data-theme="2"]{--accent:#a78bfa;--accent-soft:#241a3d;--theme-side:#1e0f45;--theme-tint:#241a3d}
+  html[data-theme="3"]{--accent:#f472b6;--accent-soft:#3a1a2b;--theme-side:#3d0f24;--theme-tint:#3a1a2b}
+  html[data-theme="4"]{--accent:#e8a33d;--accent-soft:#33270f;--theme-side:#33200a;--theme-tint:#33270f}
+  html[data-theme="5"]{--accent:#4ade80;--accent-soft:#123129;--theme-side:#0c2a16;--theme-tint:#123129}
+  html[data-theme="6"]{--accent:#f87171;--accent-soft:#3a1515;--theme-side:#3d0d0d;--theme-tint:#3a1515}
 }
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Hind Siliguri","Noto Sans Bengali",sans-serif;font-size:16px;line-height:1.45}
@@ -215,6 +224,29 @@ td{padding:.5rem;border-bottom:1px solid var(--line);vertical-align:top} tr:last
             <button class="btn amber" type="button" id="btnDownloadDash">⬇ PC-te Download</button>
           </div>
         </div>
+        <!-- Ajker Rong — boro kore, chokhe porar moto -->
+        <div class="card" id="themeCard" style="border:2px solid var(--accent);background:var(--theme-tint,var(--accent-soft))">
+          <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+            <div id="themeSwatch" style="flex:0 0 64px;width:64px;height:64px;border-radius:16px;background:var(--accent);border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.25)" aria-hidden="true"></div>
+            <div style="flex:1;min-width:220px">
+              <div style="font-weight:800;font-size:1.3rem;line-height:1.25">Ajker Rong: <span id="themeBadgeName">—</span></div>
+              <div style="color:var(--ink2);font-size:.92rem" id="themeBadgeSub">Protidin rong bodle jay — kal notun rong asbe.</div>
+              <div id="themeWeekList" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem"></div>
+            </div>
+          </div>
+        </div>
+        <div style="height:1rem"></div>
+        <!-- Payment Sound — Dashboard ei, sudhu mobile e bajbe -->
+        <div class="card" id="dashSoundCard" style="border:2px solid var(--accent)">
+          <h2>🔊 Payment Sound — sudhu mobile e</h2>
+          <p style="color:var(--ink2)" id="dashSoundInfo">Phone e payment entry korle “10 received”, “20 received” bole shonabe.</p>
+          <div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+            <button class="btn primary" type="button" id="btnDashSoundTest" style="font-size:1.05rem;padding:.7rem 1.2rem">🔊 Sound Test — 20 received</button>
+            <button class="btn" type="button" id="btnDashSoundToggle">Sound: ON</button>
+          </div>
+          <p style="color:var(--ink3);font-size:.88rem;margin-top:.6rem">Sound sudhu phone e bajbe — PC te bajbe na. Phone e ekbar Sound Test chaplei voice chalu hobe.</p>
+        </div>
+        <div style="height:1rem"></div>
         <div class="card overall-card" id="overallCard"><div id="dashOverall"></div></div>
         <div style="height:1rem"></div>
         <div class="grid stats" id="dashStats"></div>
@@ -487,14 +519,31 @@ var THEMES=[
   {name:"Golapi (Pink)",color:"#be185d"},
   {name:"Komla (Orange)",color:"#b45309"},
   {name:"Sobuj (Green)",color:"#15803d"},
-  {name:"Kalo-Neel (Dark Teal)",color:"#0f4c5c"}
+  {name:"Lal (Red)",color:"#b91c1c"}
 ];
+function themeIdxForDay(dayNum){return ((dayNum%7)+7)%7;}
 function applyDailyTheme(){
   var days=Math.floor(Date.now()/86400000);
-  var idx=((days%7)+7)%7;
+  var idx=themeIdxForDay(days);
   document.documentElement.setAttribute("data-theme",String(idx));
   var m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",THEMES[idx].color);
   var el=document.getElementById("themeToday"); if(el) el.textContent="Ajker rong: "+THEMES[idx].name;
+  var bn=document.getElementById("themeBadgeName"); if(bn) bn.textContent=THEMES[idx].name;
+  var bs=document.getElementById("themeBadgeSub");
+  if(bs){var ni=themeIdxForDay(days+1);var tm=new Date(Date.now()+86400000);bs.textContent="Protidin rong bodle jay — kal ("+fmtDate(tm.getFullYear()+"-"+((tm.getMonth()+1)<10?"0":"")+(tm.getMonth()+1)+"-"+((tm.getDate())<10?"0":"")+tm.getDate())+"): "+THEMES[ni].name;}
+  var wl=document.getElementById("themeWeekList");
+  if(wl){
+    var html="";
+    for(var i=0;i<7;i++){
+      var d2=new Date(Date.now()+i*86400000);
+      var ds=d2.getFullYear()+"-"+((d2.getMonth()+1)<10?"0":"")+(d2.getMonth()+1)+"-"+((d2.getDate())<10?"0":"")+d2.getDate();
+      var ti=themeIdxForDay(days+i);
+      var lab=(i===0?"Aj":fmtDate(ds).slice(0,6))+": "+THEMES[ti].name.split(" (")[0];
+      if(i===0) html+='<span class="theme-chip" style="background:'+THEMES[ti].color+';color:#fff">'+lab+'</span>';
+      else html+='<span class="theme-chip" style="background:var(--surface);border:1px solid '+THEMES[ti].color+';color:var(--ink)">'+lab+'</span>';
+    }
+    wl.innerHTML=html;
+  }
   return idx;
 }
 applyDailyTheme();
@@ -665,13 +714,26 @@ var IS_MOBILE=isMobileDevice();
 var soundMuted=false;
 try{soundMuted=localStorage.getItem("tisa_sound_muted")==="1";}catch(e){}
 function updateSoundUI(){
-  var b=$("btnSoundToggle"); if(b) b.textContent="Sound: "+(soundMuted?"OFF":"ON")+(IS_MOBILE?" (mobile)":" (PC — bajbe na)");
+  var label="Sound: "+(soundMuted?"OFF":"ON")+(IS_MOBILE?" (mobile)":" (PC — bajbe na)");
+  var b=$("btnSoundToggle"); if(b) b.textContent=label;
+  var db=$("btnDashSoundToggle"); if(db) db.textContent=label;
   var info=$("soundInfo"); if(info) info.textContent=IS_MOBILE?"Phone e payment entry korle “10 received” bole shonabe. Sound OFF thakle bajbe na.":"Tumi PC te acho — ekhane sound hobe na. Phone e entry korlei sound bajbe.";
+  var di=$("dashSoundInfo"); if(di) di.textContent=IS_MOBILE?(soundMuted?"Sound OFF ache — age ON koro, tarpor payment entry korle “10 received” bole shonabe.":"Phone e payment entry korle “10 received”, “20 received” bole shonabe. Sound ON ache."):"Sound sudhu phone e bajbe — PC te bajbe na. Phone e entry korlei sound bajbe.";
+}
+/* Ekta shared AudioContext — protibar notun banale phone e suspended hoye chup thake */
+var _audioCtx=null;
+function getAudioCtx(){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    if(!_audioCtx) _audioCtx=new AC();
+    if(_audioCtx.state==="suspended") _audioCtx.resume();
+    return _audioCtx;
+  }catch(e){return null;}
 }
 function beep(){
   try{
-    var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
-    var ctx=new AC(); var o=ctx.createOscillator(); var g=ctx.createGain();
+    var ctx=getAudioCtx(); if(!ctx) return;
+    var o=ctx.createOscillator(); var g=ctx.createGain();
     o.connect(g); g.connect(ctx.destination); o.type="sine"; o.frequency.value=880;
     g.gain.setValueAtTime(0.18,ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.35);
     o.start(); o.stop(ctx.currentTime+0.4);
@@ -686,13 +748,14 @@ function announcePayment(amount){
     if(!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     var u=new SpeechSynthesisUtterance(amt+" received");
-    u.lang="en-IN"; u.rate=1; u.pitch=1;
+    u.lang="en-IN"; u.rate=1; u.pitch=1; u.volume=1;
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
 function testSound(){
   if(!IS_MOBILE){toast("PC te sound hobe na — phone e test koro");return;}
   if(soundMuted){toast("Sound OFF ache — age ON koro");return;}
+  getAudioCtx();
   announcePayment(20);
   toast("Test: 20 received");
 }
@@ -1550,12 +1613,15 @@ $("btnSyncNow").addEventListener("click",function(){
   toast("Firebase key ache — SDK jog korle sync cholbe. README dekho.");
 });
 $("btnSoundTest").addEventListener("click",testSound);
-$("btnSoundToggle").addEventListener("click",function(){
+var _dashTest=$("btnDashSoundTest"); if(_dashTest) _dashTest.addEventListener("click",testSound);
+function toggleSound(){
   soundMuted=!soundMuted;
   try{localStorage.setItem("tisa_sound_muted",soundMuted?"1":"0");}catch(e){}
   updateSoundUI();
   toast(soundMuted?"Sound OFF holo":"Sound ON holo"+(IS_MOBILE?"":" — PC te tobu bajbe na, phone e bajbe"));
-});
+}
+$("btnSoundToggle").addEventListener("click",toggleSound);
+var _dashToggle=$("btnDashSoundToggle"); if(_dashToggle) _dashToggle.addEventListener("click",toggleSound);
 
 /* ---------- render all / init ---------- */
 function render(){
