@@ -2,7 +2,7 @@
    Hosting (Netlify / GitHub Pages) theke cholle ei file ta app ta
    phone/PC te install korte ar offline khulte sahajjo kore.
    file:// diye khulle service worker cholbe na — seta normal, app tobu cholbe. */
-var CACHE_NAME = "tisa-hisab-v9";
+var CACHE_NAME = "tisa-hisab-v10";
 var FILES_TO_CACHE = [
   "./",
   "index.html",
@@ -15,7 +15,14 @@ var FILES_TO_CACHE = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(FILES_TO_CACHE);
+      // NOTE: cache.addAll() fails the whole install if ANY file 404s.
+      // icon-192/512.png are still 404 on the live site, so addAll used to
+      // reject and the phone stayed stuck on the old cached app forever
+      // (font, lav field, sound-removal never arrived). Cache each file
+      // on its own so one missing icon can never block the update again.
+      return Promise.all(FILES_TO_CACHE.map(function (url) {
+        return cache.add(url).catch(function () {});
+      }));
     }).catch(function () {})
   );
   self.skipWaiting();
