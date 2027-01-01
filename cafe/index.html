@@ -114,17 +114,6 @@ textarea.in{resize:vertical;min-height:64px}
 .filters input[type=search]{flex:1;min-width:140px}
 .chip{border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:20px;padding:8px 15px;cursor:pointer;font-weight:600}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-/* ---------- PC grid ---------- */
-.pcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
-.pc{border-radius:16px;padding:15px;border:2px solid var(--border);background:var(--card);box-shadow:var(--shadow)}
-.pc.free{border-color:#86efac}
-.pc.occ{border-color:var(--accent)}
-.pc.paused{border-color:var(--warn)}
-.pc .pcName{font-weight:700;font-size:1.1rem}
-.pc .timer{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
-.pc .btns{display:flex;gap:7px;margin-top:10px}
-.pc .btns .btn{flex:1;padding:9px 4px;font-size:.88rem}
-.statusDot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 table.tbl{width:100%;border-collapse:collapse}
 table.tbl td,table.tbl th{padding:9px 8px;border-bottom:1px solid var(--border);text-align:left}
 table.tbl td:last-child,table.tbl th:last-child{text-align:right}
@@ -150,6 +139,149 @@ code.rule{display:block;background:#1e1b2e;color:#a5f3fc;border-radius:10px;padd
  .billBox{border:none}
  @page{margin:12mm}
 }
+
+/* ---------- 3D design ---------- */
+:root{--shadow:0 1px 0 rgba(255,255,255,.75) inset,0 2px 3px rgba(60,30,120,.10),0 10px 22px rgba(60,30,120,.14),0 22px 38px rgba(60,30,120,.08)}
+body.dark{--shadow:0 1px 0 rgba(255,255,255,.10) inset,0 2px 3px rgba(0,0,0,.45),0 12px 24px rgba(0,0,0,.45),0 24px 40px rgba(0,0,0,.30)}
+body{background:
+ radial-gradient(900px 480px at 110% -10%,color-mix(in srgb,var(--accent2) 22%,transparent),transparent 60%),
+ radial-gradient(760px 420px at -10% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 55%),
+ var(--bg)}
+.card,.rowItem,.empty,.notice,.loginCard{
+ background:linear-gradient(165deg,color-mix(in srgb,var(--card) 88%,#fff) 0%,var(--card) 42%,color-mix(in srgb,var(--card) 92%,var(--accent)) 100%);
+ border:1px solid color-mix(in srgb,var(--border) 72%,#fff);
+ border-radius:18px;box-shadow:var(--shadow)}
+body.dark .card,body.dark .rowItem,body.dark .empty,body.dark .loginCard{
+ background:linear-gradient(165deg,color-mix(in srgb,var(--card) 82%,#fff) 0%,var(--card) 45%,color-mix(in srgb,var(--card) 88%,#000) 100%);
+ border-color:color-mix(in srgb,var(--border) 80%,#fff)}
+.card{position:relative}
+.stat{overflow:hidden}
+.stat::before{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0));pointer-events:none}
+body.dark .stat::before{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0))}
+.stat .lbl{position:relative;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+body.dark .stat .lbl{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.stat .val{position:relative;text-shadow:0 2px 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.rowItem{border-radius:16px}
+.btn{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 72%,#fff) 0%,var(--accent2) 38%,var(--accent) 100%);
+ box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -2px 3px rgba(0,0,0,.16) inset,
+  0 5px 0 color-mix(in srgb,var(--accent) 62%,#000),0 11px 18px color-mix(in srgb,var(--accent) 34%,transparent);
+ text-shadow:0 1px 2px rgba(0,0,0,.28);
+ transition:transform .07s ease,box-shadow .07s ease,filter .15s ease}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(4px);
+ box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 -1px 2px rgba(0,0,0,.16) inset,
+  0 1px 0 color-mix(in srgb,var(--accent) 62%,#000),0 4px 9px color-mix(in srgb,var(--accent) 28%,transparent)}
+.btn.ghost{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--card) 86%,#fff),var(--card) 55%,color-mix(in srgb,var(--card) 90%,var(--accent)));
+ border:1px solid var(--border);text-shadow:none;
+ box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 4px 0 color-mix(in srgb,var(--border) 78%,#8b84ad),0 9px 16px rgba(60,30,120,.14)}
+body.dark .btn.ghost{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 4px 0 rgba(0,0,0,.55),0 10px 18px rgba(0,0,0,.4)}
+.btn.ghost:active{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 1px 0 color-mix(in srgb,var(--border) 78%,#8b84ad),0 4px 8px rgba(60,30,120,.14)}
+.btn.danger{background:linear-gradient(180deg,#f87171,#dc2626 55%,#b91c1c);
+ box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 5px 0 #7f1d1d,0 11px 18px rgba(220,38,38,.32)}
+.btn.danger:active{box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 1px 0 #7f1d1d,0 4px 9px rgba(220,38,38,.28)}
+.btn.good{background:linear-gradient(180deg,#4ade80,#16a34a 55%,#15803d);
+ box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 5px 0 #14532d,0 11px 18px rgba(22,163,74,.32)}
+.btn.good:active{box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 1px 0 #14532d,0 4px 9px rgba(22,163,74,.28)}
+.quick{
+ background:linear-gradient(165deg,color-mix(in srgb,var(--card) 86%,#fff),var(--card) 48%,color-mix(in srgb,var(--card) 90%,var(--accent)));
+ border:1px solid color-mix(in srgb,var(--border) 72%,#fff);border-radius:16px;
+ box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 4px 0 color-mix(in srgb,var(--border) 80%,#8b84ad),0 10px 18px rgba(60,30,120,.13);
+ transition:transform .08s ease,box-shadow .08s ease}
+body.dark .quick{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 4px 0 rgba(0,0,0,.55),0 11px 20px rgba(0,0,0,.42)}
+.quick:active{transform:translateY(4px);border-color:var(--accent);
+ box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 1px 0 color-mix(in srgb,var(--border) 80%,#8b84ad),0 4px 9px rgba(60,30,120,.14)}
+input.in,select.in,textarea.in,.loginCard input,.filters input,.filters select{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 88%,#000),var(--bg) 38%,color-mix(in srgb,var(--bg) 94%,#fff));
+ border:1px solid var(--border);
+ box-shadow:inset 0 3px 7px rgba(50,30,100,.14),inset 0 -1px 0 rgba(255,255,255,.75),0 1px 0 rgba(255,255,255,.65)}
+body.dark input.in,body.dark select.in,body.dark textarea.in,body.dark .loginCard input,body.dark .filters input,body.dark .filters select{
+ box-shadow:inset 0 3px 8px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.08)}
+input.in:focus,select.in:focus,textarea.in:focus,.loginCard input:focus{
+ outline:none;border-color:var(--accent);
+ box-shadow:inset 0 3px 7px rgba(50,30,100,.12),0 0 0 3px color-mix(in srgb,var(--accent) 24%,transparent),0 6px 14px color-mix(in srgb,var(--accent) 18%,transparent)}
+header.topbar{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 76%,#fff) 0%,var(--accent2) 34%,var(--accent) 100%);
+ box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 5px 0 color-mix(in srgb,var(--accent) 58%,#000),0 14px 26px rgba(50,25,110,.30)}
+header.topbar .shop{text-shadow:0 2px 3px rgba(0,0,0,.32)}
+.iconBtn,.syncDot{
+ background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.14));
+ box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 3px 0 rgba(0,0,0,.22),0 7px 13px rgba(0,0,0,.20);
+ text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.iconBtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 1px 0 rgba(0,0,0,.22),0 3px 7px rgba(0,0,0,.2)}
+nav.bottom{
+ left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+ border:1px solid color-mix(in srgb,var(--border) 72%,#fff);border-radius:22px;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--card) 88%,#fff),var(--card) 55%,color-mix(in srgb,var(--card) 92%,var(--accent)));
+ box-shadow:0 1px 0 rgba(255,255,255,.85) inset,0 6px 0 color-mix(in srgb,var(--border) 76%,#8b84ad),0 18px 34px rgba(50,25,110,.26);
+ padding:8px 6px}
+body.dark nav.bottom{box-shadow:0 1px 0 rgba(255,255,255,.13) inset,0 6px 0 rgba(0,0,0,.55),0 18px 34px rgba(0,0,0,.55)}
+nav.bottom button{border-radius:15px;transition:transform .09s ease,box-shadow .09s ease}
+nav.bottom button.active{
+ color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 74%,#fff),var(--accent2) 42%,var(--accent));
+ transform:translateY(-5px);text-shadow:0 1px 2px rgba(0,0,0,.3);
+ box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 4px 0 color-mix(in srgb,var(--accent) 60%,#000),0 11px 18px color-mix(in srgb,var(--accent) 36%,transparent)}
+nav.bottom button .ic{filter:drop-shadow(0 2px 2px rgba(0,0,0,.22))}
+main{padding-bottom:128px}
+.chip{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--card) 86%,#fff),var(--card));
+ box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 3px 0 color-mix(in srgb,var(--border) 78%,#8b84ad),0 8px 14px rgba(60,30,120,.12);
+ transition:transform .07s ease,box-shadow .07s ease}
+body.dark .chip{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 3px 0 rgba(0,0,0,.55),0 9px 16px rgba(0,0,0,.4)}
+.chip:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 1px 0 color-mix(in srgb,var(--border) 78%,#8b84ad),0 4px 8px rgba(60,30,120,.12)}
+.chip.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 74%,#fff),var(--accent));
+ box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 4px 0 color-mix(in srgb,var(--accent) 60%,#000),0 10px 17px color-mix(in srgb,var(--accent) 34%,transparent)}
+.seg{box-shadow:inset 0 3px 8px rgba(50,30,100,.16),0 1px 0 rgba(255,255,255,.7)}
+body.dark .seg{box-shadow:inset 0 3px 9px rgba(0,0,0,.55)}
+.seg button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 74%,#fff),var(--accent));
+ box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 3px 0 color-mix(in srgb,var(--accent) 60%,#000),0 7px 13px color-mix(in srgb,var(--accent) 30%,transparent)}
+.splitBox div{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 7%,var(--bg)),color-mix(in srgb,var(--accent) 13%,var(--card)));
+ box-shadow:inset 0 3px 8px rgba(50,30,100,.14),0 1px 0 rgba(255,255,255,.7)}
+body.dark .splitBox div{box-shadow:inset 0 3px 9px rgba(0,0,0,.5)}
+.pill{box-shadow:0 1px 0 rgba(255,255,255,.65) inset,0 2px 0 color-mix(in srgb,var(--accent) 26%,transparent),0 5px 9px rgba(60,30,120,.12)}
+.barTrack{box-shadow:inset 0 3px 7px rgba(50,30,100,.18),0 1px 0 rgba(255,255,255,.65)}
+body.dark .barTrack{box-shadow:inset 0 3px 8px rgba(0,0,0,.55)}
+.barFill{background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 66%,#fff),var(--accent2) 45%,var(--accent));
+ box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 3px 6px color-mix(in srgb,var(--accent) 32%,transparent)}
+.modal{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -4px 0 color-mix(in srgb,var(--border) 75%,#8b84ad),0 28px 60px rgba(20,10,50,.45)}
+#loginGate{background:
+ radial-gradient(700px 420px at 85% 0%,rgba(255,255,255,.28),transparent 55%),
+ linear-gradient(150deg,var(--accent),var(--accent2) 60%,#db2777)}
+.loginCard{box-shadow:0 1px 0 rgba(255,255,255,.85) inset,0 8px 0 rgba(0,0,0,.18),0 30px 60px rgba(0,0,0,.42)}
+.loginCard .logo{filter:drop-shadow(0 6px 7px rgba(60,30,120,.35))}
+.fab{
+ background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 72%,#fff),var(--accent2) 42%,var(--accent));
+ box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 6px 0 color-mix(in srgb,var(--accent) 60%,#000),0 18px 30px color-mix(in srgb,var(--accent) 42%,transparent);
+ text-shadow:0 2px 3px rgba(0,0,0,.3);transition:transform .07s ease,box-shadow .07s ease;bottom:104px}
+.fab:active{transform:translateY(5px);
+ box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 1px 0 color-mix(in srgb,var(--accent) 60%,#000),0 7px 15px color-mix(in srgb,var(--accent) 34%,transparent)}
+@media(min-width:900px){
+ main{padding-bottom:60px}
+ nav.side button{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--card) 88%,#fff),var(--card));
+  border:1px solid var(--border);
+  box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 4px 0 color-mix(in srgb,var(--border) 78%,#8b84ad),0 10px 18px rgba(60,30,120,.12);
+  transition:transform .08s ease,box-shadow .08s ease}
+ body.dark nav.side button{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 4px 0 rgba(0,0,0,.55),0 11px 20px rgba(0,0,0,.42)}
+ nav.side button:active{transform:translateY(4px)}
+ nav.side button.active{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent2) 74%,#fff),var(--accent2) 42%,var(--accent));
+  border-color:transparent;text-shadow:0 1px 2px rgba(0,0,0,.3);
+  box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 5px 0 color-mix(in srgb,var(--accent) 60%,#000),0 13px 22px color-mix(in srgb,var(--accent) 36%,transparent)}
+ .fab{bottom:30px}
+}
+@media(hover:hover) and (pointer:fine){
+ .card,.rowItem,.quick{transition:transform .14s ease,box-shadow .14s ease}
+ .stat:hover,.quick:hover{transform:translateY(-3px)}
+ .rowItem:hover{transform:translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
+ .stat:hover,.quick:hover,.rowItem:hover{transform:none}
+}
+
 </style>
 </head>
 <body>
@@ -213,18 +345,14 @@ try {
 /* ================= State ================= */
 var LS_KEY = 'tisa_cafe_v1';
 var LS_USER = 'tisa_cafe_user';
+/* Legacy collections (services/sessions/stock) stay in the merge list only so
+   data saved by the older app version is preserved, never deleted. No UI for them. */
 var COLLECTIONS = ['services','entries','customers','payments','sessions','stock'];
-var DEFAULT_SERVICES = [
-  ['Internet Browsing',30,'hour'],['Print B&W',5,'page'],['Print Colour',20,'page'],
-  ['Xerox / Photocopy',3,'page'],['Scan',10,'page'],['Lamination',30,'piece'],
-  ['Passport Photo',80,'set'],['Online Form Fillup',100,'form'],['Ticket Booking',50,'ticket'],
-  ['Mobile Recharge',0,''],['Bill Payment',10,'bill'],['Money Transfer / AEPS',20,'txn'],
-  ['PAN Card Apply',250,'card'],['Voter ID',100,'card'],['Aadhaar Print',30,'card'],
-  ['Resume / Bio-data',100,'copy'],['Photo Edit',50,'photo'],['CD/DVD Write',50,'disc'],
-  ['Pen Drive Transfer',20,'transfer']
-];
+var CATEGORIES = ['Internet Browsing','Print B&W','Print Colour','Xerox','Scan','Lamination',
+  'Passport Photo','Online Form Fillup','Ticket Booking','Mobile Recharge','Bill Payment',
+  'Money Transfer/AEPS','PAN Card','Voter ID','Aadhaar Print','Resume','Photo Edit',
+  'CD/DVD Write','Pen Drive Transfer','Onnanno/Other'];
 var EXPENSE_CATS = ['Paper','Ink / Toner','Dokhan Vara (Rent)','Electric Bill','Internet Bill','Staff Salary','Maintenance','Cha-Nasta','Onnanno Khorcha'];
-var STOCK_PRESETS = [['A4 Paper','sheet',100],['Photo Paper','sheet',20],['Ink / Toner','piece',1],['Lamination Sheet','sheet',20],['PVC Card','piece',10]];
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
 function now(){ return Date.now(); }
@@ -233,9 +361,8 @@ function defaultState(){
   return {
     v: 1, updatedAt: t, settingsUpdatedAt: t,
     settings: { shop:'TISA DIGITAL SERVICES', address:'', phone:'', gstin:'',
-      pcCount:6, hourly:30, minCharge:10, sound:true, dark:false, billNo:1 },
-    services: DEFAULT_SERVICES.map(function(s){ return {id:uid(),name:s[0],rate:s[1],unit:s[2],updatedAt:t}; }),
-    entries: [], customers: [], payments: [], sessions: [], stock: [],
+      sound:true, dark:false, billNo:1 },
+    entries: [], customers: [], payments: [],
     tombstones: []
   };
 }
@@ -243,7 +370,11 @@ var S = loadLocal();
 function loadLocal(){
   try {
     var raw = localStorage.getItem(LS_KEY);
-    if (raw) { var s = JSON.parse(raw); if (s && s.settings) return s; }
+    if (raw) { var s = JSON.parse(raw); if (s && s.settings) {
+      ['entries','customers','payments','tombstones'].forEach(function(k){ if (!Array.isArray(s[k])) s[k] = []; });
+      var d = defaultState().settings;
+      Object.keys(d).forEach(function(k){ if (s.settings[k] === undefined) s.settings[k] = d[k]; });
+      return s; } }
   } catch(e){}
   return defaultState();
 }
@@ -455,9 +586,8 @@ function deleteRecord(coll, id){
 /* ================= Navigation ================= */
 var view = 'dashboard';
 var NAV = [
-  ['dashboard','🏠','Dashboard'],['sessions','🖥️','PC Session'],['hisab','📒','Hisab'],
-  ['services','🧾','Service'],['customers','👥','Baki'],['stock','📦','Stock'],
-  ['reports','📊','Report'],['settings','⚙️','Settings']
+  ['dashboard','🏠','Dashboard'],['hisab','📒','Hisab'],
+  ['customers','👥','Baki'],['reports','📊','Report'],['settings','⚙️','Settings']
 ];
 function renderNav(){
   var html = NAV.map(function(n){
@@ -474,11 +604,8 @@ function go(v){
   document.getElementById('shopTitle').textContent = S.settings.shop || 'TISA DIGITAL SERVICES';
   var m = document.getElementById('main');
   if (v==='dashboard') m.innerHTML = vDashboard();
-  else if (v==='sessions') m.innerHTML = vSessions();
   else if (v==='hisab') m.innerHTML = vHisab();
-  else if (v==='services') m.innerHTML = vServices();
   else if (v==='customers') m.innerHTML = vCustomers();
-  else if (v==='stock') m.innerHTML = vStock();
   else if (v==='reports') m.innerHTML = vReports();
   else if (v==='settings') m.innerHTML = vSettings();
   window.scrollTo(0,0);
@@ -507,7 +634,6 @@ function customerDue(cid){
   return due;
 }
 function totalDues(){ return S.customers.reduce(function(s,c){ return s + Math.max(0, customerDue(c.id)); }, 0); }
-function lowStock(){ return S.stock.filter(function(s){ return (+s.qty||0) <= (+s.low||0); }); }
 function catBreakdown(list){
   var map = {};
   list.forEach(function(e){ if (e.type!=='expense') map[e.category] = (map[e.category]||0) + (+e.amount||0); });
@@ -535,8 +661,6 @@ function vDashboard(){
   var today = sumEntries(entriesBetween(t, t+86400000));
   var range = periodRange(dashPeriod);
   var cats = catBreakdown(entriesBetween(range[0], range[1]));
-  var low = lowStock();
-  var active = S.sessions.filter(function(s){return s.status!=='done';}).length;
   var h = '<div class="viewHead"><h2>🏠 Ajker Hisab</h2><span class="small">Today\'s summary</span><div class="spacer"></div>'
     + '<button class="btn sm" onclick="openEntry()">＋ Notun Entry</button></div>';
   h += '<div class="grid">'
@@ -545,16 +669,12 @@ function vDashboard(){
     + stat('🏦 Amar Taka', fmt(today.amar), 'amar taka')
     + stat('🧾 Khorcha', fmt(today.expense), 'ajker khorcha')
     + stat('📌 Baki Baki', fmt(totalDues()), S.customers.length + ' customer')
-    + stat('🖥️ PC Cholche', active + ' / ' + S.settings.pcCount, 'active session')
+    + stat('✅ Ajker Net', fmt(today.net), 'Lav − Khorcha')
     + '</div>';
-  if (low.length) {
-    h += '<div class="notice">⚠️ <b>Stock kom:</b> ' + low.map(function(s){return esc(s.name)+' ('+num(s.qty)+' '+esc(s.unit)+')';}).join(', ')
-      + ' &nbsp;<button class="btn sm ghost" onclick="go(\'stock\')">Stock dekho</button></div>';
-  }
-  h += '<div class="sectionTitle">⚡ Quick Entry — service-e tap koro</div><div class="quickGrid">'
-    + S.services.map(function(s){
-        return '<button class="quick" onclick="quickEntry(\''+s.id+'\')">'+esc(s.name)
-          + '<span class="rate">'+(s.rate>0?fmt(s.rate)+(s.unit?' / '+esc(s.unit):''):'amount likho')+'</span></button>';
+  h += '<div class="sectionTitle">⚡ Quick Entry — category-te tap koro</div><div class="quickGrid">'
+    + CATEGORIES.map(function(c){
+        return '<button class="quick" onclick="quickEntry(\''+esc(c)+'\')">'+esc(c)
+          + '<span class="rate">amount likho</span></button>';
       }).join('')
     + '<button class="quick" onclick="openEntry(null,\'expense\')">🧾 Khorcha<span class="rate">expense</span></button></div>';
   h += '<div class="sectionTitle">📊 Category hisebe income</div>'
@@ -571,116 +691,8 @@ function vDashboard(){
 function stat(lbl, val, sub){
   return '<div class="card stat"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div><div class="sub">'+sub+'</div></div>';
 }
-function quickEntry(sid){
-  var s = byId('services', sid);
-  openEntry(null, 'income', s ? s.name : '', s ? s.rate : '');
-}
-
-/* ================= PC Sessions ================= */
-function activeSessionFor(pc){
-  return S.sessions.find(function(s){ return s.pc===pc && s.status!=='done'; });
-}
-function sessionElapsed(s, at){
-  var end = s.status==='paused' ? s.pauseStart : (at || now());
-  return Math.max(0, end - s.start - (s.pausedMs||0));
-}
-function sessionBill(s){
-  var mins = sessionElapsed(s)/60000;
-  var amt = Math.ceil(mins/60 * (+S.settings.hourly||0));
-  return Math.max(+S.settings.minCharge||0, amt);
-}
-function fmtDur(ms){
-  var sec = Math.floor(ms/1000), h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
-  return (h>0?h+':':'') + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
-}
-var sessSearch = '';
-function vSessions(){
-  var h = '<div class="viewHead"><h2>🖥️ PC Session</h2><span class="small">'+fmt(S.settings.hourly)+'/hour · min '+fmt(S.settings.minCharge)+'</span>'
-    + '<div class="spacer"></div><button class="btn sm ghost" onclick="go(\'settings\')">⚙️ Rate/PC bodlao</button></div>';
-  h += '<div class="pcGrid">';
-  for (var i=1;i<=S.settings.pcCount;i++) {
-    var s = activeSessionFor(i);
-    if (!s) {
-      h += '<div class="pc free"><div class="pcName"><span class="statusDot" style="background:#22c55e"></span>PC-'+i+'</div>'
-        + '<div class="muted">Faka ache (Free)</div>'
-        + '<div class="btns"><button class="btn good" onclick="openStartSession('+i+')">▶ Start</button></div></div>';
-    } else {
-      var paused = s.status==='paused';
-      h += '<div class="pc '+(paused?'paused':'occ')+'"><div class="pcName"><span class="statusDot" style="background:'+(paused?'#d97706':'#9333ea')+'"></span>PC-'+i+(paused?' ⏸ Paused':'')+'</div>'
-        + '<div><b>'+esc(s.name||'Customer')+'</b>'+(s.phone?' · '+esc(s.phone):'')+'</div>'
-        + '<div class="small">Start: '+tstr(s.start)+'</div>'
-        + '<div class="timer" data-timer="'+s.id+'">'+fmtDur(sessionElapsed(s))+'</div>'
-        + '<div class="small">Bill ekhon: <b data-bill="'+s.id+'">'+fmt(sessionBill(s))+'</b></div>'
-        + '<div class="btns">'
-        + (paused
-            ? '<button class="btn ghost" onclick="resumeSession(\''+s.id+'\')">▶ Resume</button>'
-            : '<button class="btn ghost" onclick="pauseSession(\''+s.id+'\')">⏸ Pause</button>')
-        + '<button class="btn" onclick="openStopSession(\''+s.id+'\')">⏹ Stop / Bill</button>'
-        + '</div></div>';
-    }
-  }
-  h += '</div>';
-  var hist = S.sessions.filter(function(s){return s.status==='done';})
-    .filter(function(s){ var q=sessSearch.toLowerCase(); return !q || (s.name||'').toLowerCase().indexOf(q)>-1 || (s.phone||'').indexOf(q)>-1; })
-    .sort(function(a,b){return b.end-a.end;}).slice(0,40);
-  h += '<div class="sectionTitle">🕐 Session history</div>'
-    + '<div class="filters"><input type="search" placeholder="Name / phone diye khujo…" value="'+esc(sessSearch)+'" oninput="sessSearch=this.value;go(\'sessions\');var i=document.querySelector(\'.filters input\');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>';
-  h += hist.length ? hist.map(function(s){
-    return '<div class="rowItem"><div class="grow"><div class="t1">PC-'+s.pc+' · '+esc(s.name||'Customer')+'</div>'
-      + '<div class="t2">'+dstr(s.start)+' · '+tstr(s.start)+' → '+tstr(s.end)+' · '+fmtDur(s.end-s.start-(s.pausedMs||0))+'</div></div>'
-      + '<div class="amt pos">'+fmt(s.amount)+'</div></div>';
-  }).join('') : '<div class="empty">Ekhono kono sesh session nei.</div>';
-  return h;
-}
-setInterval(function(){
-  document.querySelectorAll('[data-timer]').forEach(function(el){
-    var s = byId('sessions', el.dataset.timer);
-    if (s) { el.textContent = fmtDur(sessionElapsed(s));
-      var b = document.querySelector('[data-bill="'+s.id+'"]'); if (b) b.textContent = fmt(sessionBill(s)); }
-  });
-}, 1000);
-function openStartSession(pc){
-  openModal('<h3>▶ PC-'+pc+' Start</h3><div class="small">Customer-er nam ar phone (phone dile baki/bill-e subidha)</div>'
-    + '<label class="f">Customer name</label><input class="in" id="ssName" placeholder="Nam">'
-    + '<label class="f">Phone</label><input class="in" id="ssPhone" type="tel" placeholder="Mobile number">'
-    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
-    + '<button class="btn good" onclick="startSession('+pc+')">▶ Start koro</button></div>');
-  setTimeout(function(){document.getElementById('ssName').focus();},60);
-}
-function startSession(pc){
-  S.sessions.push({ id:uid(), pc:pc, name:document.getElementById('ssName').value.trim(),
-    phone:document.getElementById('ssPhone').value.trim(), start:now(), end:null,
-    pausedMs:0, pauseStart:null, status:'active', amount:0, updatedAt:now() });
-  touch(); closeModal(); go('sessions'); toast('PC-'+pc+' start holo ▶');
-}
-function pauseSession(id){ var s=byId('sessions',id); s.status='paused'; s.pauseStart=now(); s.updatedAt=now(); touch(); go('sessions'); }
-function resumeSession(id){ var s=byId('sessions',id); s.pausedMs=(s.pausedMs||0)+(now()-s.pauseStart); s.pauseStart=null; s.status='active'; s.updatedAt=now(); touch(); go('sessions'); }
-function openStopSession(id){
-  var s = byId('sessions', id);
-  var mins = Math.round(sessionElapsed(s)/60000);
-  openModal('<h3>⏹ PC-'+s.pc+' Stop — Bill</h3>'
-    + '<div class="small">'+esc(s.name||'Customer')+' · '+mins+' minute · '+fmt(S.settings.hourly)+'/hour</div>'
-    + '<label class="f">Bill amount (₹)</label><input class="in" id="stAmt" type="number" min="0" value="'+sessionBill(s)+'">'
-    + '<label class="f">Payment</label><select class="in" id="stPay"><option>Cash</option><option>UPI</option><option>Card</option><option>Baki</option></select>'
-    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
-    + '<button class="btn" onclick="stopSession(\''+id+'\')">Bill kore sesh koro</button></div>');
-}
-function stopSession(id){
-  var s = byId('sessions', id);
-  var amt = parseFloat(document.getElementById('stAmt').value) || 0;
-  var pay = document.getElementById('stPay').value;
-  if (s.status==='paused' && s.pauseStart) { s.pausedMs=(s.pausedMs||0)+(now()-s.pauseStart); s.pauseStart=null; }
-  s.status='done'; s.end = now(); s.amount = amt; s.updatedAt = now();
-  var custId = null;
-  if (pay==='Baki' || s.phone) custId = findOrCreateCustomer(s.name, s.phone);
-  var e = { id:uid(), type:'income', date:now(), category:'Internet Browsing', amount:amt,
-    lav:null, note:'PC-'+s.pc+' · '+Math.round(sessionElapsed(s,s.end)/60000)+' min'+(s.name?' · '+s.name:''),
-    pay:pay, customerId:custId, billNo:null, updatedAt:now() };
-  S.entries.push(e); s.entryId = e.id;
-  touch(); closeModal(); go('sessions');
-  toast('Bill holo: '+fmt(amt)+' ('+pay+') ✓');
-  playSound(amt);
-  showBill(e.id);
+function quickEntry(category){
+  openEntry(null, 'income', category || '', '');
 }
 function findOrCreateCustomer(name, phone){
   var c = null;
@@ -688,44 +700,6 @@ function findOrCreateCustomer(name, phone){
   if (!c && name) c = S.customers.find(function(x){return x.name.toLowerCase()===name.toLowerCase();});
   if (!c) { c = {id:uid(), name:name||'Customer', phone:phone||'', updatedAt:now()}; S.customers.push(c); }
   return c.id;
-}
-
-/* ================= Services ================= */
-function vServices(){
-  var h = '<div class="viewHead"><h2>🧾 Service & Rate Card</h2><div class="spacer"></div>'
-    + '<button class="btn sm" onclick="openService()">＋ Notun Service</button></div>';
-  h += S.services.length ? S.services.map(function(s){
-    return '<div class="rowItem"><div class="grow"><div class="t1">'+esc(s.name)+'</div>'
-      + '<div class="t2">'+(s.unit?'per '+esc(s.unit):'fixed / variable')+'</div></div>'
-      + '<div class="amt">'+(s.rate>0?fmt(s.rate):'—')+'</div>'
-      + '<button class="btn sm ghost" onclick="quickEntry(\''+s.id+'\')">Entry</button>'
-      + '<button class="btn sm ghost" onclick="openService(\''+s.id+'\')">✏️</button>'
-      + '<button class="btn sm ghost" onclick="delService(\''+s.id+'\')">🗑</button></div>';
-  }).join('') : '<div class="empty">Kono service nei. Notun service add koro.</div>';
-  return h;
-}
-function openService(id){
-  var s = id ? byId('services',id) : {name:'',rate:'',unit:''};
-  openModal('<h3>'+(id?'✏️ Service bodlao':'＋ Notun Service')+'</h3>'
-    + '<label class="f">Service name</label><input class="in" id="svName" value="'+esc(s.name)+'" placeholder="Jemon: Print B&W">'
-    + '<div class="frow"><div><label class="f">Rate (₹)</label><input class="in" id="svRate" type="number" min="0" value="'+esc(s.rate)+'"></div>'
-    + '<div><label class="f">Per (unit)</label><input class="in" id="svUnit" value="'+esc(s.unit)+'" placeholder="page / hour / piece"></div></div>'
-    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
-    + '<button class="btn" onclick="saveService(\''+(id||'')+'\')">Save</button></div>');
-}
-function saveService(id){
-  var name = document.getElementById('svName').value.trim();
-  if (!name) return toast('Service-er nam dao.');
-  var data = { name:name, rate:parseFloat(document.getElementById('svRate').value)||0,
-    unit:document.getElementById('svUnit').value.trim(), updatedAt:now() };
-  if (id) Object.assign(byId('services',id), data);
-  else S.services.push(Object.assign({id:uid()}, data));
-  touch(); closeModal(); go('services'); toast('Service save holo ✓');
-}
-function delService(id){
-  var s = byId('services',id);
-  if (!confirm('"'+s.name+'" service delete korbe? Purono entry thakbe.')) return;
-  deleteRecord('services', id); go('services'); toast('Service delete holo.');
 }
 
 /* ================= Hisab ================= */
@@ -802,7 +776,7 @@ var entryType = 'income';
 function openEntry(id, type, presetCat, presetAmt){
   var e = id ? byId('entries', id) : null;
   entryType = e ? e.type : (type || 'income');
-  var cats = entryType==='expense' ? EXPENSE_CATS : S.services.map(function(s){return s.name;}).concat(['Onnanno Income']);
+  var cats = entryType==='expense' ? EXPENSE_CATS : CATEGORIES.slice();
   var curCat = e ? e.category : (presetCat || cats[0] || '');
   if (cats.indexOf(curCat)<0) cats.unshift(curCat);
   var dt = new Date(e ? e.date : now());
@@ -1026,83 +1000,6 @@ function printBill(entryId){
   window.print();
 }
 
-/* ================= Stock ================= */
-function vStock(){
-  var h = '<div class="viewHead"><h2>📦 Stock</h2><span class="small">Inventory</span><div class="spacer"></div>'
-    + '<button class="btn sm" onclick="openStock()">＋ Notun Item</button></div>';
-  if (!S.stock.length) {
-    h += '<div class="empty">Ekhono stock item nei.<br><br>'
-      + STOCK_PRESETS.map(function(p,i){
-          return '<button class="chip" style="margin:3px" onclick="addPreset('+i+')">＋ '+esc(p[0])+'</button>';
-        }).join('') + '</div>';
-    return h;
-  }
-  h += S.stock.map(function(s){
-    var low = (+s.qty||0) <= (+s.low||0);
-    return '<div class="rowItem"><div class="grow"><div class="t1">'+esc(s.name)+(low?' <span class="pill baki">KOM ACHE</span>':'')+'</div>'
-      + '<div class="t2">Low warning: '+num(s.low)+' '+esc(s.unit)+'-er niche gele</div></div>'
-      + '<div class="amt '+(low?'warnT':'')+'">'+num(s.qty)+' <span class="small">'+esc(s.unit)+'</span></div>'
-      + '<button class="btn sm good" onclick="openStockBuy(\''+s.id+'\')">🛒 Kinlam</button>'
-      + '<button class="btn sm ghost" onclick="openStock(\''+s.id+'\')">✏️</button>'
-      + '<button class="btn sm ghost" onclick="delStock(\''+s.id+'\')">🗑</button></div>';
-  }).join('');
-  h += '<div class="sectionTitle">Quick add</div>' + STOCK_PRESETS
-    .filter(function(p){ return !S.stock.some(function(s){return s.name===p[0];}); })
-    .map(function(p){ var i = STOCK_PRESETS.indexOf(p);
-      return '<button class="chip" style="margin:3px" onclick="addPreset('+i+')">＋ '+esc(p[0])+'</button>'; }).join('');
-  return h;
-}
-function addPreset(i){
-  var p = STOCK_PRESETS[i];
-  S.stock.push({id:uid(), name:p[0], qty:0, unit:p[1], low:p[2], updatedAt:now()});
-  touch(); go('stock'); toast(p[0]+' add holo — poriman bosao ✏️');
-}
-function openStock(id){
-  var s = id ? byId('stock',id) : {name:'',qty:'',unit:'piece',low:''};
-  openModal('<h3>'+(id?'✏️ Stock bodlao':'＋ Notun Stock Item')+'</h3>'
-    + '<label class="f">Item name *</label><input class="in" id="stkName" value="'+esc(s.name)+'" placeholder="Jemon: A4 Paper">'
-    + '<div class="frow"><div><label class="f">Ekhon koto ache</label><input class="in" id="stkQty" type="number" min="0" value="'+esc(s.qty)+'"></div>'
-    + '<div><label class="f">Unit</label><input class="in" id="stkUnit" value="'+esc(s.unit)+'" placeholder="sheet / piece"></div></div>'
-    + '<label class="f">Kom hole warning (koto-r niche)</label><input class="in" id="stkLow" type="number" min="0" value="'+esc(s.low)+'">'
-    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
-    + '<button class="btn" onclick="saveStock(\''+(id||'')+'\')">Save</button></div>');
-}
-function saveStock(id){
-  var name = document.getElementById('stkName').value.trim();
-  if (!name) return toast('Item-er nam dao.');
-  var data = { name:name, qty:parseFloat(document.getElementById('stkQty').value)||0,
-    unit:document.getElementById('stkUnit').value.trim()||'piece',
-    low:parseFloat(document.getElementById('stkLow').value)||0, updatedAt:now() };
-  if (id) Object.assign(byId('stock',id), data);
-  else S.stock.push(Object.assign({id:uid()}, data));
-  touch(); closeModal(); go('stock'); toast('Stock save holo ✓');
-}
-function delStock(id){
-  var s = byId('stock',id);
-  if (!confirm('"'+s.name+'" stock theke delete korbe?')) return;
-  deleteRecord('stock', id); go('stock'); toast('Delete holo.');
-}
-function openStockBuy(id){
-  var s = byId('stock',id);
-  openModal('<h3>🛒 '+esc(s.name)+' kinlam</h3><div class="small">Ekhon ache: '+num(s.qty)+' '+esc(s.unit)+'</div>'
-    + '<div class="frow"><div><label class="f">Koto kinle</label><input class="in" id="buyQty" type="number" min="0" placeholder="0"></div>'
-    + '<div><label class="f">Dam koto (₹)</label><input class="in" id="buyCost" type="number" min="0" placeholder="0"></div></div>'
-    + '<div class="small">Dam dile khorcha hisebe hisab-e jog hobe.</div>'
-    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
-    + '<button class="btn good" onclick="saveStockBuy(\''+id+'\')">Save</button></div>');
-}
-function saveStockBuy(id){
-  var s = byId('stock',id);
-  var qty = parseFloat(document.getElementById('buyQty').value)||0;
-  var cost = parseFloat(document.getElementById('buyCost').value)||0;
-  if (!(qty>0)) return toast('Koto kinle likho.');
-  s.qty = (+s.qty||0) + qty; s.updatedAt = now();
-  if (cost>0) S.entries.push({ id:uid(), type:'expense', date:now(),
-    category: s.name.toLowerCase().indexOf('ink')>-1||s.name.toLowerCase().indexOf('toner')>-1 ? 'Ink / Toner' : 'Paper',
-    amount:cost, lav:0, note:'Stock kinlam: '+s.name+' × '+qty, pay:'Cash', customerId:null, billNo:null, updatedAt:now() });
-  touch(); closeModal(); go('stock'); toast('Stock jog holo: '+s.name+' ekhon '+num(s.qty)+' '+s.unit+' ✓');
-}
-
 /* ================= Reports ================= */
 var reportPeriod = 'month';
 function setReportPeriod(p){ reportPeriod = p; go('reports'); }
@@ -1214,10 +1111,6 @@ function vSettings(){
     + '<label class="f">Address</label><input class="in" id="setAddr" value="'+esc(st.address)+'" placeholder="Dokhaner thikana">'
     + '<div class="frow"><div><label class="f">Phone</label><input class="in" id="setPhone" type="tel" value="'+esc(st.phone)+'"></div>'
     + '<div><label class="f">GSTIN (thakle)</label><input class="in" id="setGstin" value="'+esc(st.gstin)+'"></div></div>'
-    + '<h3 style="margin-top:20px">🖥️ PC Session</h3>'
-    + '<div class="frow"><div><label class="f">PC koyta</label><input class="in" id="setPc" type="number" min="1" max="50" value="'+st.pcCount+'"></div>'
-    + '<div><label class="f">Rate (₹/hour)</label><input class="in" id="setHourly" type="number" min="0" value="'+st.hourly+'"></div></div>'
-    + '<label class="f">Minimum charge (₹)</label><input class="in" id="setMin" type="number" min="0" value="'+st.minCharge+'">'
     + '<h3 style="margin-top:20px">🔊 Sound & Theme</h3>'
     + '<label class="f"><input type="checkbox" id="setSound" '+(st.sound?'checked':'')+'> Payment sound (mobile-e entry-r por)</label>'
     + '<label class="f"><input type="checkbox" id="setDark" '+(st.dark?'checked':'')+'> Dark mode</label>'
@@ -1240,9 +1133,6 @@ function saveSettings(){
   st.address = document.getElementById('setAddr').value.trim();
   st.phone = document.getElementById('setPhone').value.trim();
   st.gstin = document.getElementById('setGstin').value.trim();
-  st.pcCount = Math.max(1, Math.min(50, parseInt(document.getElementById('setPc').value)||6));
-  st.hourly = parseFloat(document.getElementById('setHourly').value)||0;
-  st.minCharge = parseFloat(document.getElementById('setMin').value)||0;
   st.sound = document.getElementById('setSound').checked;
   st.dark = document.getElementById('setDark').checked;
   S.settingsUpdatedAt = now();
