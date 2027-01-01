@@ -1,5 +1,5 @@
 /* TISA Cyber Cafe App — service worker (offline cache) */
-var CACHE = 'tisa-cafe-v2';
+var CACHE = 'tisa-cafe-v3';
 var FILES = ['index.html', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', function (e) {
