@@ -783,13 +783,37 @@ if (fbAuth) {
 /* ================= Sync (Firestore cafe/{uid}) ================= */
 var syncState = 'local'; // local | syncing | ok | rules | offline | error
 var uploadTimer = null;
+var syncRetryTimer = null;   // auto-retry while rules/error (rule publish hole nijei recover)
+var syncBroken = false;      // rules/error episode cholche kina (recovery toast ekbar)
+var lastSyncDownAt = 0;      // visibility sync throttle-er jonno
 function updateSyncDot(){
   var el = document.getElementById('syncDot'); if (!el) return;
   var map = { local:'● Local', syncing:'◌ Sync hocche…', ok:'● Cloud sync ✓',
               rules:'⚠ Sync rule lagbe', offline:'● Offline', error:'⚠ Sync problem' };
   el.textContent = map[syncState] || '● Local';
 }
-function setSync(s){ syncState = s; updateSyncDot(); var b=document.getElementById('syncStatusBox'); if(b) b.innerHTML = syncStatusHtml(); }
+function setSync(s){
+  syncState = s; updateSyncDot();
+  var b=document.getElementById('syncStatusBox'); if(b) b.innerHTML = syncStatusHtml();
+  if (s==='rules' || s==='error') { syncBroken = true; scheduleSyncRetry(); }
+  else if (s==='ok') {
+    clearTimeout(syncRetryTimer); syncRetryTimer = null;
+    if (syncBroken) {
+      syncBroken = false;
+      toast('Cloud sync chalu holo ✓ Ebar jekono device-e login korlei sob data asbe.');
+    }
+  }
+}
+function scheduleSyncRetry(){
+  clearTimeout(syncRetryTimer); syncRetryTimer = null;
+  if (!currentUser || !navigator.onLine) return;
+  if (syncState!=='rules' && syncState!=='error') return;
+  syncRetryTimer = setTimeout(function(){
+    syncRetryTimer = null;
+    if (!currentUser || !navigator.onLine) return;
+    if (syncState==='rules' || syncState==='error') syncDown();
+  }, 45000);
+}
 function scheduleUpload(){
   if (!currentUser || !fbDb) return;
   clearTimeout(uploadTimer);
@@ -811,6 +835,7 @@ function syncUp(){
 function syncDown(){
   if (!currentUser || !fbDb) return;
   if (!navigator.onLine) { setSync('offline'); return; }
+  lastSyncDownAt = now();
   setSync('syncing');
   cafeDoc().get().then(function(doc){
     if (doc.exists && doc.data().data) {
@@ -853,6 +878,12 @@ function mergeStates(a, b){
 }
 window.addEventListener('online', function(){ if (currentUser) syncDown(); });
 window.addEventListener('offline', function(){ setSync('offline'); });
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState!=='visible') return;
+  if (!currentUser || !navigator.onLine) return;
+  if (now() - lastSyncDownAt < 15000) return;
+  syncDown();
+});
 function deleteRecord(coll, id){
   S[coll] = S[coll].filter(function(x){return x.id!==id;});
   S.tombstones.push({coll:coll, id:id, ts:now()});
