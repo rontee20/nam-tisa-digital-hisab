@@ -780,6 +780,19 @@ function customerDue(cid){
   return due;
 }
 function totalDues(){ return S.customers.reduce(function(s,c){ return s + Math.max(0, customerDue(c.id)); }, 0); }
+function partialPaymentOf(e){
+  if (!e) return null;
+  var p = null;
+  if (e.partialPaymentId) p = byId('payments', e.partialPaymentId);
+  if (!p) p = S.payments.find(function(x){ return x.entryId===e.id; });
+  return (p && (+p.amount||0)>0) ? p : null;
+}
+function partialText(e){
+  if (!e || e.pay!=='Baki') return '';
+  var p = partialPaymentOf(e);
+  if (!p) return '';
+  return fmt(p.amount)+' dilo · '+fmt(Math.max(0,(+e.amount||0)-(+p.amount||0)))+' baki';
+}
 function catBreakdown(list){
   var map = {};
   list.forEach(function(e){ if (e.type!=='expense') map[e.category] = (map[e.category]||0) + (+e.amount||0); });
@@ -899,7 +912,8 @@ function recentRow(e){
   return '<div class="rowItem"><div class="catIc">' + catIcon(e.category, isExp) + '</div>'
     + '<div class="grow"><div class="t1">' + esc(e.category)
     + (e.pay==='Baki' ? ' <span class="pill baki">BAKI</span>' : '') + '</div>'
-    + '<div class="t2">' + dstr(e.date) + ' · ' + tstr(e.date) + (cust ? ' · ' + esc(cust.name) : '') + '</div></div>'
+    + '<div class="t2">' + dstr(e.date) + ' · ' + tstr(e.date) + (cust ? ' · ' + esc(cust.name) : '')
+    + (partialText(e) ? ' · ' + partialText(e) : '') + '</div></div>'
     + '<div class="amt ' + (isExp?'neg':'pos') + '">' + (isExp?'−':'+') + fmt(e.amount)
     + (isExp ? '' : '<span class="sub muted">Lav ' + fmt(lavOf(e)) + '</span>') + '</div></div>';
 }
@@ -982,7 +996,7 @@ function entryRow(e){
     + (e.pay==='Baki'?' <span class="pill baki">BAKI</span>':'')
     + (e.billNo?' <span class="pill">Bill #'+e.billNo+'</span>':'')+'</div>'
     + '<div class="t2">'+dstr(e.date)+' · '+tstr(e.date)+' · '+esc(e.pay||'Cash')
-    + (cust?' · '+esc(cust.name):'')+(e.note?' · '+esc(e.note):'')+'</div></div>'
+    + (cust?' · '+esc(cust.name):'')+(partialText(e)?' · '+partialText(e):'')+(e.note?' · '+esc(e.note):'')+'</div></div>'
     + '<div class="amt '+(isExp?'neg':'pos')+'">'+(isExp?'−':'+')+fmt(e.amount)
     + (isExp?'':'<span class="sub muted">Lav '+fmt(lavOf(e))+' · Amar '+fmt(amarOf(e))+'</span>')+'</div>'
     + '<button class="btn sm ghost" onclick="showBill(\''+e.id+'\')" title="Bill">🧾</button>'
@@ -1055,6 +1069,7 @@ function openEntry(id, type, presetCat, presetAmt){
   var dt = new Date(e ? e.date : now());
   var dtVal = dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')
     +'T'+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
+  var pp = e ? partialPaymentOf(e) : null;
   openModal('<h3>'+(e?'✏️ Entry bodlao':'＋ Notun Entry')+'</h3>'
     + '<div class="seg" style="margin-top:10px">'
     + '<button class="'+(entryType==='income'?'on':'')+'" onclick="switchEntryType(\''+(id||'')+'\',\'income\')">💰 Income</button>'
@@ -1074,6 +1089,9 @@ function openEntry(id, type, presetCat, presetAmt){
           + '<div class="frow"><div><label class="f">Payment</label><select class="in" id="enPay" onchange="toggleCustRow()">'
           + ['Cash','UPI','Card','Baki'].map(function(p){return '<option'+(e&&e.pay===p?' selected':'')+'>'+p+'</option>';}).join('') + '</select></div>'
           + '<div><label class="f">Date & Time</label><input class="in" id="enDate" type="datetime-local" value="'+dtVal+'"></div></div>'
+          + '<div id="partialRow" style="display:none"><label class="f">Ekhon koto dilo (₹)</label>'
+          + '<input class="in" id="enPaidNow" type="number" min="0" step="any" value="'+(pp?pp.amount:'')+'" placeholder="0">'
+          + '<div class="small" style="margin-top:4px">Khali thakle puro tai baki.</div></div>'
           + '<div id="custRow"><label class="f">Customer (baki hole must)</label>'
           + '<select class="in" id="enCust"><option value="">— Customer nei —</option>'
           + S.customers.map(function(c){return '<option value="'+c.id+'"'+(e&&e.customerId===c.id?' selected':'')+'>'+esc(c.name)+(c.phone?' ('+esc(c.phone)+')':'')+'</option>';}).join('')
@@ -1103,6 +1121,9 @@ function splitPreview(){
   if (a) a.textContent = fmt(amt-lav);
 }
 function toggleCustRow(){
+  var pay = document.getElementById('enPay');
+  var pr = document.getElementById('partialRow');
+  if (pr) pr.style.display = (pay && pay.value==='Baki') ? 'block' : 'none';
   var sel = document.getElementById('enCust');
   if (sel) sel.onchange = function(){
     document.getElementById('newCustRow').style.display = sel.value==='__new' ? 'block' : 'none';
@@ -1120,11 +1141,19 @@ function saveEntry(id){
     note: document.getElementById('enNote').value.trim(),
     updatedAt: now()
   };
+  var paidNow = 0;
   if (entryType==='income') {
     var lavVal = document.getElementById('enLav').value;
     data.lav = lavVal==='' ? null : (parseFloat(lavVal)||0);
     if (data.lav!==null && data.lav>amt) return toast('Lav Mot Taka-r beshi hote pare na.');
     data.pay = document.getElementById('enPay').value;
+    if (data.pay==='Baki') {
+      var paidEl = document.getElementById('enPaidNow');
+      var paidRaw = paidEl ? paidEl.value.trim() : '';
+      paidNow = paidRaw==='' ? 0 : parseFloat(paidRaw);
+      if (isNaN(paidNow) || paidNow<0) return toast('Ekhon koto dilo — 0 ba tar beshi likho.');
+      if (paidNow>=amt) return toast('Puro taka dile Baki na — Cash/UPI select koro.');
+    }
     var custSel = document.getElementById('enCust').value;
     if (custSel==='__new') {
       var nm = document.getElementById('enNewName').value.trim();
@@ -1133,15 +1162,38 @@ function saveEntry(id){
     } else data.customerId = custSel || null;
     if (data.pay==='Baki' && !data.customerId) return toast('Baki hole customer select koro.');
   } else { data.lav = 0; data.pay = 'Cash'; data.customerId = null; }
-  if (id) Object.assign(byId('entries',id), data);
-  else S.entries.push(Object.assign({id:uid(), billNo:null}, data));
+  var entryObj = id ? byId('entries',id) : null;
+  var oldPartial = entryObj ? partialPaymentOf(entryObj) : null;
+  if (entryObj) Object.assign(entryObj, data);
+  else { entryObj = Object.assign({id:uid(), billNo:null}, data); S.entries.push(entryObj); }
+  if (entryType==='income' && data.pay==='Baki' && paidNow>0) {
+    if (oldPartial) {
+      oldPartial.amount = paidNow;
+      oldPartial.date = data.date;
+      oldPartial.customerId = data.customerId;
+      oldPartial.entryId = entryObj.id;
+      oldPartial.updatedAt = now();
+      entryObj.partialPaymentId = oldPartial.id;
+    } else {
+      var payment = { id:uid(), customerId:data.customerId, amount:paidNow, date:data.date,
+        note:'Entry-r sathe dilo', updatedAt:now(), entryId:entryObj.id };
+      S.payments.push(payment);
+      entryObj.partialPaymentId = payment.id;
+    }
+  } else {
+    if (oldPartial) deleteRecord('payments', oldPartial.id);
+    if (id) entryObj.partialPaymentId = null;
+  }
   touch(); closeModal(); go(view);
-  toast(entryType==='income' ? 'Entry save holo: '+fmt(amt)+' ✓' : 'Khorcha save holo: '+fmt(amt)+' ✓');
+  if (paidNow>0) toast('Entry save holo · '+fmt(paidNow)+' dilo, '+fmt(amt-paidNow)+' baki');
+  else toast(entryType==='income' ? 'Entry save holo: '+fmt(amt)+' ✓' : 'Khorcha save holo: '+fmt(amt)+' ✓');
   if (entryType==='income' && !id) playSound(amt);
 }
 function delEntry(id){
   var e = byId('entries',id);
   if (!confirm(e.category+' '+fmt(e.amount)+' entry delete korbe?')) return;
+  var pp = partialPaymentOf(e);
+  if (pp) deleteRecord('payments', pp.id);
   deleteRecord('entries', id); go(view); toast('Entry delete holo.');
 }
 
@@ -1253,6 +1305,8 @@ function billHtml(e){
     + '<tr><td>Service</td><td>'+esc(e.category)+'</td></tr>'
     + (e.note?'<tr><td>Details</td><td>'+esc(e.note)+'</td></tr>':'')
     + '<tr><td>Payment</td><td>'+esc(e.pay||'Cash')+'</td></tr>'
+    + (partialText(e) ? '<tr><td colspan="2">Dilo: '+fmt(partialPaymentOf(e).amount)
+        +' · Baki: '+fmt(Math.max(0,(+e.amount||0)-(+partialPaymentOf(e).amount||0)))+'</td></tr>' : '')
     + '<tr><td style="font-weight:700;font-size:1.1rem">Total</td><td style="font-weight:700;font-size:1.25rem">'+fmt(e.amount)+'</td></tr>'
     + '</table><div style="text-align:center;margin-top:10px">Dhonnobad! Abar asben 🙏</div></div>';
 }
@@ -1260,7 +1314,10 @@ function showBill(entryId){
   var e = byId('entries', entryId); if (!e) return;
   if (!e.billNo) { e.billNo = S.settings.billNo++; e.updatedAt = now(); S.settingsUpdatedAt = now(); touch(); }
   var cust = e.customerId ? byId('customers', e.customerId) : null;
-  var text = S.settings.shop+'\nBill #'+e.billNo+' · '+dstr(e.date)+'\n'+e.category+': '+fmt(e.amount)+' ('+(e.pay||'Cash')+')\nDhonnobad!';
+  var text = S.settings.shop+'\nBill #'+e.billNo+' · '+dstr(e.date)+'\n'+e.category+': '+fmt(e.amount)+' ('+(e.pay||'Cash')+')'
+    + (partialText(e) ? '\nDilo: '+fmt(partialPaymentOf(e).amount)
+        +' · Baki: '+fmt(Math.max(0,(+e.amount||0)-(+partialPaymentOf(e).amount||0))) : '')
+    + '\nDhonnobad!';
   openModal('<h3>🧾 Bill #'+e.billNo+'</h3>' + billHtml(e)
     + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Bondho</button>'
     + '<button class="btn" onclick="printBill(\''+e.id+'\')">🖨 Print</button>'
