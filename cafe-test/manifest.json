@@ -1,0 +1,1 @@
+{"background_color": "#f4f2fb", "description": "EXPERIMENT clone of TISA Cyber Cafe — test only, sync off, main data safe", "display": "standalone", "icons": [{"purpose": "any", "sizes": "any", "src": "icon.svg", "type": "image/svg+xml"}], "name": "TISA Cyber Cafe TEST", "short_name": "TISA TEST", "start_url": "index.html", "theme_color": "#6d28d9"}
