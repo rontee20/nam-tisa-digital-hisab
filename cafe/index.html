@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6d28d9">
+<title>TISA DIGITAL SERVICES — Cyber Cafe App</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--accent:#6d28d9;--accent2:#9333ea;--bg:#f4f2fb;--card:#fff;--text:#1e1b2e;--muted:#6b6785;--border:#e6e1f5;--good:#15803d;--bad:#dc2626;--warn:#d97706;--shadow:0 2px 14px rgba(60,30,120,.09)}
+body.dark{--bg:#14111f;--card:#201b33;--text:#f1eefc;--muted:#a49ec2;--border:#352d52;--shadow:0 2px 14px rgba(0,0,0,.4)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:'Hind Siliguri',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:16px}
+button,input,select,textarea{font-family:inherit;font-size:1rem}
+h1,h2,h3{margin:0}
+.small{font-size:.82rem;color:var(--muted)}
+.muted{color:var(--muted)}
+/* ---------- Login gate ---------- */
+#loginGate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(150deg,var(--accent),var(--accent2) 60%,#db2777)}
+.loginCard{background:var(--card);color:var(--text);border-radius:22px;padding:30px 24px;width:100%;max-width:400px;box-shadow:0 18px 50px rgba(0,0,0,.35);text-align:center}
+.loginCard .logo{font-size:3rem;line-height:1}
+.loginCard h1{font-size:1.45rem;margin:8px 0 2px}
+.loginCard input{width:100%;padding:13px 14px;margin:7px 0;border:1.5px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;cursor:pointer;border-radius:12px;padding:12px 18px;font-weight:600;background:var(--accent);color:#fff;transition:transform .08s,opacity .15s;text-decoration:none}
+.btn:active{transform:scale(.97)}
+.btn.block{width:100%;margin-top:10px}
+.btn.ghost{background:var(--card);color:var(--text);border:1.5px solid var(--border)}
+.btn.danger{background:var(--bad)}
+.btn.good{background:var(--good)}
+.btn.sm{padding:7px 12px;font-size:.88rem;border-radius:9px}
+.btn:disabled{opacity:.55;cursor:wait}
+#loginErr{color:var(--bad);min-height:1.3em;font-size:.92rem;margin-top:8px}
+/* ---------- Layout ---------- */
+#app{display:none}
+header.topbar{position:sticky;top:0;z-index:60;background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 3px 14px rgba(0,0,0,.18)}
+header.topbar .shop{font-weight:700;font-size:1.12rem;line-height:1.15}
+header.topbar .date{font-size:.82rem;opacity:.9}
+header.topbar .spacer{flex:1}
+.iconBtn{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:10px;width:40px;height:40px;font-size:1.15rem;cursor:pointer}
+.syncDot{font-size:.78rem;background:rgba(255,255,255,.18);padding:6px 10px;border-radius:20px;white-space:nowrap}
+.layout{display:flex;max-width:1280px;margin:0 auto}
+nav.side{display:none}
+main{flex:1;padding:16px 14px 110px;min-width:0}
+.view{display:none;animation:fade .18s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.viewHead{display:flex;align-items:center;gap:10px;margin:4px 0 14px;flex-wrap:wrap}
+.viewHead h2{font-size:1.35rem}
+.viewHead .spacer{flex:1}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--card);border-top:1px solid var(--border);display:flex;overflow-x:auto;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -3px 16px rgba(0,0,0,.08)}
+nav.bottom button{flex:1 0 auto;min-width:64px;background:none;border:none;cursor:pointer;color:var(--muted);font-size:.72rem;font-weight:600;padding:5px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:1px}
+nav.bottom button .ic{font-size:1.3rem;line-height:1.1}
+nav.bottom button.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+@media(min-width:900px){
+ nav.bottom{display:none}
+ nav.side{display:flex;flex-direction:column;gap:4px;width:220px;padding:18px 12px;position:sticky;top:64px;height:calc(100vh - 64px)}
+ nav.side button{display:flex;gap:10px;align-items:center;background:none;border:none;cursor:pointer;color:var(--text);font-weight:600;text-align:left;padding:12px 14px;border-radius:12px;font-size:1rem}
+ nav.side button.active{background:var(--accent);color:#fff}
+ main{padding:22px 26px 60px}
+}
+/* ---------- Cards & lists ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.stat .lbl{font-size:.85rem;color:var(--muted);font-weight:600}
+.stat .val{font-size:1.65rem;font-weight:700;line-height:1.25}
+.stat .sub{font-size:.8rem;color:var(--muted)}
+.sectionTitle{font-size:1.08rem;font-weight:700;margin:22px 0 10px}
+.quickGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.quick{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:13px 8px;cursor:pointer;text-align:center;font-weight:600;font-size:.9rem;color:var(--text)}
+.quick:active{border-color:var(--accent)}
+.quick .rate{display:block;color:var(--accent);font-size:.85rem;margin-top:2px}
+.rowItem{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:9px;display:flex;gap:10px;align-items:center;box-shadow:var(--shadow)}
+.rowItem .grow{flex:1;min-width:0}
+.rowItem .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowItem .t2{font-size:.84rem;color:var(--muted)}
+.amt{font-weight:700;font-size:1.08rem;white-space:nowrap;text-align:right}
+.amt .sub{display:block;font-size:.76rem;font-weight:600}
+.pos{color:var(--good)} .neg{color:var(--bad)} .warnT{color:var(--warn)}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.74rem;font-weight:700;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.pill.baki{background:#fef3c7;color:#92400e}
+body.dark .pill.baki{background:#453208;color:#fcd34d}
+.empty{text-align:center;color:var(--muted);padding:34px 14px;background:var(--card);border:1.5px dashed var(--border);border-radius:16px}
+.dayHead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;font-weight:700}
+.dayHead .tot{font-size:.88rem;color:var(--muted);font-weight:600}
+/* ---------- Forms / modal ---------- */
+label.f{display:block;font-weight:600;font-size:.92rem;margin:12px 0 5px}
+input.in,select.in,textarea.in{width:100%;padding:12px 13px;border:1.5px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)}
+textarea.in{resize:vertical;min-height:64px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.splitBox{display:flex;gap:8px;margin-top:12px}
+.splitBox div{flex:1;text-align:center;background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:12px;padding:9px 4px}
+.splitBox .v{font-weight:700;font-size:1.12rem}
+.splitBox .l{font-size:.76rem;color:var(--muted);font-weight:600}
+.seg{display:flex;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;overflow:hidden}
+.seg button{flex:1;border:none;background:none;padding:11px;cursor:pointer;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff}
+#modalWrap{position:fixed;inset:0;z-index:120;background:rgba(15,10,30,.55);display:none;align-items:flex-end;justify-content:center}
+#modalWrap.open{display:flex}
+.modal{background:var(--card);color:var(--text);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));animation:up .2s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+@media(min-width:700px){#modalWrap{align-items:center}.modal{border-radius:22px}}
+.modal h3{font-size:1.2rem;margin-bottom:4px}
+.modal .actions{display:flex;gap:10px;margin-top:18px}
+.modal .actions .btn{flex:1}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters input,.filters select{padding:10px 12px;border:1.5px solid var(--border);border-radius:11px;background:var(--card);color:var(--text)}
+.filters input[type=search]{flex:1;min-width:140px}
+.chip{border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:20px;padding:8px 15px;cursor:pointer;font-weight:600}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* ---------- PC grid ---------- */
+.pcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.pc{border-radius:16px;padding:15px;border:2px solid var(--border);background:var(--card);box-shadow:var(--shadow)}
+.pc.free{border-color:#86efac}
+.pc.occ{border-color:var(--accent)}
+.pc.paused{border-color:var(--warn)}
+.pc .pcName{font-weight:700;font-size:1.1rem}
+.pc .timer{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pc .btns{display:flex;gap:7px;margin-top:10px}
+.pc .btns .btn{flex:1;padding:9px 4px;font-size:.88rem}
+.statusDot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+table.tbl{width:100%;border-collapse:collapse}
+table.tbl td,table.tbl th{padding:9px 8px;border-bottom:1px solid var(--border);text-align:left}
+table.tbl td:last-child,table.tbl th:last-child{text-align:right}
+.barRow{display:flex;align-items:center;gap:9px;margin:7px 0;font-size:.92rem}
+.barRow .nm{width:38%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.barTrack{flex:1;height:16px;background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px;overflow:hidden}
+.barFill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:8px}
+.barRow .bv{width:86px;text-align:right;font-weight:700}
+.notice{background:#fffbeb;border:1.5px solid #fcd34d;color:#78350f;border-radius:14px;padding:14px;margin:12px 0}
+body.dark .notice{background:#2c2107;color:#fde68a;border-color:#92600a}
+code.rule{display:block;background:#1e1b2e;color:#a5f3fc;border-radius:10px;padding:12px;font-size:.8rem;overflow-x:auto;white-space:pre;margin:9px 0}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);z-index:300;background:#1e1b2e;color:#fff;padding:12px 20px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media(min-width:900px){#toast{bottom:34px}}
+.fab{position:fixed;right:16px;bottom:92px;z-index:80;width:60px;height:60px;border-radius:50%;border:none;background:linear-gradient(140deg,var(--accent),var(--accent2));color:#fff;font-size:1.9rem;cursor:pointer;box-shadow:0 10px 26px rgba(80,40,160,.45)}
+@media(min-width:900px){.fab{bottom:30px;right:30px}}
+.billBox{border:1.5px dashed var(--border);border-radius:14px;padding:16px;background:#fff;color:#111}
+.billBox .bh{text-align:center;border-bottom:1px dashed #bbb;padding-bottom:9px;margin-bottom:9px}
+#printArea{display:none}
+@media print{
+ body>*{display:none!important}
+ #printArea{display:block!important;color:#000;font-family:'Hind Siliguri',sans-serif}
+ .billBox{border:none}
+ @page{margin:12mm}
+}
+</style>
+</head>
+<body>
+
+<div id="loginGate">
+  <div class="loginCard">
+    <div class="logo">🖥️</div>
+    <h1>TISA DIGITAL SERVICES</h1>
+    <div class="muted">Cyber Cafe App — Login koro</div>
+    <input id="liEmail" type="email" placeholder="Email" autocomplete="email">
+    <input id="liPass" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="btn block" id="liBtn" onclick="doLogin()">Login</button>
+    <button class="btn ghost block" onclick="doGoogle()">🔵 Google diye Login</button>
+    <button class="btn ghost block" id="liOffline" style="display:none" onclick="offlineUnlock()">📴 Offline-e khulo (age login kora chilo)</button>
+    <div id="loginErr"></div>
+    <div class="small">Phone ar PC-te <b>ekoi email</b> diye login korle sob data sync hobe.</div>
+  </div>
+</div>
+
+<div id="app">
+  <header class="topbar">
+    <div>
+      <div class="shop" id="shopTitle">TISA DIGITAL SERVICES</div>
+      <div class="date" id="todayLine"></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="syncDot" id="syncDot">● Local</span>
+    <button class="iconBtn" id="darkBtn" onclick="toggleDark()" title="Dark mode">🌙</button>
+  </header>
+  <div class="layout">
+    <nav class="side" id="sideNav"></nav>
+    <main id="main"></main>
+  </div>
+  <nav class="bottom" id="bottomNav"></nav>
+  <button class="fab" onclick="openEntry()" title="Notun entry">＋</button>
+</div>
+
+<div id="modalWrap" onclick="if(event.target===this)closeModal()"><div class="modal" id="modalBox"></div></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+'use strict';
+/* ================= Firebase (project: tisa-hisab) ================= */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCu4_a8qlgOkwt_IydWg84w1jZd9oewVGw",
+  authDomain: "tisa-hisab.firebaseapp.com",
+  projectId: "tisa-hisab",
+  storageBucket: "tisa-hisab.firebasestorage.app",
+  messagingSenderId: "788848315709",
+  appId: "1:788848315709:web:cf92941cffb42f44d58954"
+};
+var fbAuth = null, fbDb = null, currentUser = null, offlineMode = false;
+try {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  fbAuth = firebase.auth();
+  fbDb = firebase.firestore();
+  fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function(){});
+} catch (e) { console.warn('Firebase init failed', e); }
+
+/* ================= State ================= */
+var LS_KEY = 'tisa_cafe_v1';
+var LS_USER = 'tisa_cafe_user';
+var COLLECTIONS = ['services','entries','customers','payments','sessions','stock'];
+var DEFAULT_SERVICES = [
+  ['Internet Browsing',30,'hour'],['Print B&W',5,'page'],['Print Colour',20,'page'],
+  ['Xerox / Photocopy',3,'page'],['Scan',10,'page'],['Lamination',30,'piece'],
+  ['Passport Photo',80,'set'],['Online Form Fillup',100,'form'],['Ticket Booking',50,'ticket'],
+  ['Mobile Recharge',0,''],['Bill Payment',10,'bill'],['Money Transfer / AEPS',20,'txn'],
+  ['PAN Card Apply',250,'card'],['Voter ID',100,'card'],['Aadhaar Print',30,'card'],
+  ['Resume / Bio-data',100,'copy'],['Photo Edit',50,'photo'],['CD/DVD Write',50,'disc'],
+  ['Pen Drive Transfer',20,'transfer']
+];
+var EXPENSE_CATS = ['Paper','Ink / Toner','Dokhan Vara (Rent)','Electric Bill','Internet Bill','Staff Salary','Maintenance','Cha-Nasta','Onnanno Khorcha'];
+var STOCK_PRESETS = [['A4 Paper','sheet',100],['Photo Paper','sheet',20],['Ink / Toner','piece',1],['Lamination Sheet','sheet',20],['PVC Card','piece',10]];
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
+function now(){ return Date.now(); }
+function defaultState(){
+  var t = now();
+  return {
+    v: 1, updatedAt: t, settingsUpdatedAt: t,
+    settings: { shop:'TISA DIGITAL SERVICES', address:'', phone:'', gstin:'',
+      pcCount:6, hourly:30, minCharge:10, sound:true, dark:false, billNo:1 },
+    services: DEFAULT_SERVICES.map(function(s){ return {id:uid(),name:s[0],rate:s[1],unit:s[2],updatedAt:t}; }),
+    entries: [], customers: [], payments: [], sessions: [], stock: [],
+    tombstones: []
+  };
+}
+var S = loadLocal();
+function loadLocal(){
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw) { var s = JSON.parse(raw); if (s && s.settings) return s; }
+  } catch(e){}
+  return defaultState();
+}
+function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} }
+function touch(){ S.updatedAt = now(); saveLocal(); scheduleUpload(); }
+
+/* ================= Utils ================= */
+function esc(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function fmt(n){ n = Math.round((+n||0)*100)/100; return '₹' + n.toLocaleString('en-IN',{maximumFractionDigits:2}); }
+function num(n){ return (+n||0).toLocaleString('en-IN'); }
+function dstr(ts){ var d=new Date(ts); return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); }
+function tstr(ts){ return new Date(ts).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}); }
+function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function startOfDay(ts){ var d=new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove('show');},2600); }
+function byId(coll,id){ return S[coll].find(function(x){return x.id===id;}); }
+function lavOf(e){ return (e.lav===null||e.lav===undefined||e.lav==='') ? (+e.amount||0) : (+e.lav||0); }
+function amarOf(e){ return (+e.amount||0) - lavOf(e); }
+function isMobile(){ return window.matchMedia('(pointer:coarse)').matches || window.innerWidth < 820; }
+function playSound(amount){
+  if (!S.settings.sound || !isMobile()) return;
+  try {
+    if ('speechSynthesis' in window) {
+      var u = new SpeechSynthesisUtterance(Math.round(amount) + ' rupees received');
+      u.lang = 'en-IN'; u.rate = 1.05; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      return;
+    }
+  } catch(e){}
+  try {
+    var ctx = new (window.AudioContext||window.webkitAudioContext)();
+    [880,1320].forEach(function(f,i){
+      var o=ctx.createOscillator(), g=ctx.createGain();
+      o.frequency.value=f; o.type='sine'; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(.18, ctx.currentTime+i*.16);
+      g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime+i*.16+.3);
+      o.start(ctx.currentTime+i*.16); o.stop(ctx.currentTime+i*.16+.32);
+    });
+  } catch(e){}
+}
+
+/* ================= Theme ================= */
+var THEMES = [['#6d28d9','#9333ea'],['#0369a1','#0284c7'],['#15803d','#16a34a'],['#b45309','#d97706'],['#be123c','#e11d48'],['#0f766e','#14b8a6'],['#7c2d12','#ea580c']];
+function applyTheme(){
+  var d = new Date(), start = new Date(d.getFullYear(),0,0);
+  var doy = Math.floor((d-start)/86400000);
+  var th = THEMES[doy % THEMES.length];
+  document.documentElement.style.setProperty('--accent', th[0]);
+  document.documentElement.style.setProperty('--accent2', th[1]);
+  document.body.classList.toggle('dark', !!S.settings.dark);
+  document.getElementById('darkBtn').textContent = S.settings.dark ? '☀️' : '🌙';
+}
+function toggleDark(){ S.settings.dark = !S.settings.dark; S.settingsUpdatedAt = now(); applyTheme(); touch(); }
+
+/* ================= Auth ================= */
+function loginErr(m){ document.getElementById('loginErr').textContent = m || ''; }
+function doLogin(){
+  var email = document.getElementById('liEmail').value.trim();
+  var pass = document.getElementById('liPass').value;
+  if (!email || !pass) return loginErr('Email ar password dao.');
+  if (!fbAuth) return loginErr('Internet nei — connection check kore abar try koro.');
+  var btn = document.getElementById('liBtn'); btn.disabled = true; btn.textContent = 'Login hocche…';
+  fbAuth.signInWithEmailAndPassword(email, pass).catch(function(err){
+    if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+      // Notun account bananor try — jodi na thake
+      return fbAuth.createUserWithEmailAndPassword(email, pass).catch(function(e2){
+        loginErr(authMsg(e2));
+      });
+    }
+    loginErr(authMsg(err));
+  }).finally(function(){ btn.disabled=false; btn.textContent='Login'; });
+}
+function authMsg(err){
+  var c = err && err.code || '';
+  if (c.indexOf('wrong-password')>-1 || c.indexOf('invalid-credential')>-1) return 'Password vul — abar check koro.';
+  if (c.indexOf('email-already-in-use')>-1) return 'Ei email-e account ache, password vul hocche.';
+  if (c.indexOf('weak-password')>-1) return 'Password komse kom 6 character hote hobe.';
+  if (c.indexOf('network')>-1) return 'Internet problem — connection check koro.';
+  if (c.indexOf('invalid-email')>-1) return 'Email thik moto lekho.';
+  return 'Login hoyni: ' + (err.message||c);
+}
+function doGoogle(){
+  if (!fbAuth) return loginErr('Internet nei — connection check kore abar try koro.');
+  var p = new firebase.auth.GoogleAuthProvider();
+  fbAuth.signInWithPopup(p).catch(function(err){
+    if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+      fbAuth.signInWithRedirect(p).catch(function(e){ loginErr(authMsg(e)); });
+    } else if (err.code !== 'auth/popup-closed-by-user') loginErr(authMsg(err));
+  });
+}
+function offlineUnlock(){
+  offlineMode = true;
+  showApp();
+  toast('Offline mode — data phone/PC-tei save hobe, internet ele sync hobe.');
+}
+function doLogout(){
+  if (!confirm('Logout korbe? Data cloud/local-e thakbe, abar login korlei pabe.')) return;
+  try { localStorage.removeItem(LS_USER); } catch(e){}
+  if (fbAuth) fbAuth.signOut();
+  location.reload();
+}
+function showApp(){
+  document.getElementById('loginGate').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  applyTheme(); renderNav(); go(view);
+  document.getElementById('todayLine').textContent =
+    new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  updateSyncDot();
+}
+if (fbAuth) {
+  fbAuth.getRedirectResult().catch(function(){});
+  fbAuth.onAuthStateChanged(function(user){
+    if (user) {
+      currentUser = user; offlineMode = false;
+      try { localStorage.setItem(LS_USER, JSON.stringify({uid:user.uid,email:user.email||''})); } catch(e){}
+      showApp();
+      syncDown();
+    } else {
+      currentUser = null;
+      var cached = null;
+      try { cached = JSON.parse(localStorage.getItem(LS_USER)||'null'); } catch(e){}
+      if (cached && cached.uid) document.getElementById('liOffline').style.display = 'block';
+      document.getElementById('loginGate').style.display = 'flex';
+      document.getElementById('app').style.display = 'none';
+    }
+  });
+} else {
+  loginErr('Internet chara prothom login hobe na — connection check koro.');
+}
+
+/* ================= Sync (Firestore cafe/{uid}) ================= */
+var syncState = 'local'; // local | syncing | ok | rules | offline | error
+var uploadTimer = null;
+function updateSyncDot(){
+  var el = document.getElementById('syncDot'); if (!el) return;
+  var map = { local:'● Local', syncing:'◌ Sync hocche…', ok:'● Cloud sync ✓',
+              rules:'⚠ Sync rule lagbe', offline:'● Offline', error:'⚠ Sync problem' };
+  el.textContent = map[syncState] || '● Local';
+}
+function setSync(s){ syncState = s; updateSyncDot(); var b=document.getElementById('syncStatusBox'); if(b) b.innerHTML = syncStatusHtml(); }
+function scheduleUpload(){
+  if (!currentUser || !fbDb) return;
+  clearTimeout(uploadTimer);
+  uploadTimer = setTimeout(syncUp, 1800);
+}
+function cafeDoc(){ return fbDb.collection('cafe').doc(currentUser.uid); }
+function syncUp(){
+  if (!currentUser || !fbDb) return Promise.resolve();
+  if (!navigator.onLine) { setSync('offline'); return Promise.resolve(); }
+  setSync('syncing');
+  return cafeDoc().set({ data: JSON.stringify(S), updatedAt: S.updatedAt })
+    .then(function(){ setSync('ok'); })
+    .catch(function(err){
+      if (err.code === 'permission-denied') setSync('rules');
+      else if (!navigator.onLine) setSync('offline');
+      else setSync('error');
+    });
+}
+function syncDown(){
+  if (!currentUser || !fbDb) return;
+  if (!navigator.onLine) { setSync('offline'); return; }
+  setSync('syncing');
+  cafeDoc().get().then(function(doc){
+    if (doc.exists && doc.data().data) {
+      var remote = JSON.parse(doc.data().data);
+      S = mergeStates(S, remote);
+      saveLocal(); applyTheme(); go(view);
+    }
+    return syncUp();
+  }).catch(function(err){
+    if (err.code === 'permission-denied') setSync('rules');
+    else if (!navigator.onLine) setSync('offline');
+    else setSync('error');
+  });
+}
+function mergeStates(a, b){
+  var out = JSON.parse(JSON.stringify(a));
+  // tombstones union
+  var tomb = {};
+  (a.tombstones||[]).concat(b.tombstones||[]).forEach(function(t){
+    var k = t.coll+':'+t.id;
+    if (!tomb[k] || tomb[k].ts < t.ts) tomb[k] = t;
+  });
+  out.tombstones = Object.keys(tomb).map(function(k){return tomb[k];});
+  COLLECTIONS.forEach(function(coll){
+    var map = {};
+    (a[coll]||[]).concat(b[coll]||[]).forEach(function(item){
+      if (!map[item.id] || (map[item.id].updatedAt||0) < (item.updatedAt||0)) map[item.id] = item;
+    });
+    out[coll] = Object.keys(map).map(function(id){return map[id];}).filter(function(item){
+      var t = tomb[coll+':'+item.id];
+      return !t || t.ts < (item.updatedAt||0);
+    });
+  });
+  if ((b.settingsUpdatedAt||0) > (a.settingsUpdatedAt||0)) {
+    out.settings = b.settings; out.settingsUpdatedAt = b.settingsUpdatedAt;
+  }
+  out.settings.billNo = Math.max(a.settings.billNo||1, b.settings.billNo||1);
+  out.updatedAt = Math.max(a.updatedAt||0, b.updatedAt||0);
+  return out;
+}
+window.addEventListener('online', function(){ if (currentUser) syncDown(); });
+window.addEventListener('offline', function(){ setSync('offline'); });
+function deleteRecord(coll, id){
+  S[coll] = S[coll].filter(function(x){return x.id!==id;});
+  S.tombstones.push({coll:coll, id:id, ts:now()});
+  touch();
+}
+
+/* ================= Navigation ================= */
+var view = 'dashboard';
+var NAV = [
+  ['dashboard','🏠','Dashboard'],['sessions','🖥️','PC Session'],['hisab','📒','Hisab'],
+  ['services','🧾','Service'],['customers','👥','Baki'],['stock','📦','Stock'],
+  ['reports','📊','Report'],['settings','⚙️','Settings']
+];
+function renderNav(){
+  var html = NAV.map(function(n){
+    return '<button data-nav="'+n[0]+'" onclick="go(\''+n[0]+'\')"><span class="ic">'+n[1]+'</span>'+n[2]+'</button>';
+  }).join('');
+  document.getElementById('bottomNav').innerHTML = html;
+  document.getElementById('sideNav').innerHTML = NAV.map(function(n){
+    return '<button data-nav="'+n[0]+'" onclick="go(\''+n[0]+'\')"><span>'+n[1]+'</span>'+n[2]+'</button>';
+  }).join('');
+}
+function go(v){
+  view = v;
+  document.querySelectorAll('[data-nav]').forEach(function(b){ b.classList.toggle('active', b.dataset.nav===v); });
+  document.getElementById('shopTitle').textContent = S.settings.shop || 'TISA DIGITAL SERVICES';
+  var m = document.getElementById('main');
+  if (v==='dashboard') m.innerHTML = vDashboard();
+  else if (v==='sessions') m.innerHTML = vSessions();
+  else if (v==='hisab') m.innerHTML = vHisab();
+  else if (v==='services') m.innerHTML = vServices();
+  else if (v==='customers') m.innerHTML = vCustomers();
+  else if (v==='stock') m.innerHTML = vStock();
+  else if (v==='reports') m.innerHTML = vReports();
+  else if (v==='settings') m.innerHTML = vSettings();
+  window.scrollTo(0,0);
+}
+function openModal(html){ document.getElementById('modalBox').innerHTML = html; document.getElementById('modalWrap').classList.add('open'); }
+function closeModal(){ document.getElementById('modalWrap').classList.remove('open'); }
+
+/* ================= Calculations ================= */
+function sumEntries(list){
+  var r = {income:0,lav:0,amar:0,expense:0,count:0};
+  list.forEach(function(e){
+    if (e.type==='expense') r.expense += +e.amount||0;
+    else { r.income += +e.amount||0; r.lav += lavOf(e); r.amar += amarOf(e); }
+    r.count++;
+  });
+  r.net = r.lav - r.expense;
+  return r;
+}
+function entriesBetween(from, to){
+  return S.entries.filter(function(e){ return e.date>=from && e.date<to; });
+}
+function customerDue(cid){
+  var due = 0;
+  S.entries.forEach(function(e){ if (e.customerId===cid && e.pay==='Baki' && e.type!=='expense') due += +e.amount||0; });
+  S.payments.forEach(function(p){ if (p.customerId===cid) due -= +p.amount||0; });
+  return due;
+}
+function totalDues(){ return S.customers.reduce(function(s,c){ return s + Math.max(0, customerDue(c.id)); }, 0); }
+function lowStock(){ return S.stock.filter(function(s){ return (+s.qty||0) <= (+s.low||0); }); }
+function catBreakdown(list){
+  var map = {};
+  list.forEach(function(e){ if (e.type!=='expense') map[e.category] = (map[e.category]||0) + (+e.amount||0); });
+  return Object.keys(map).map(function(k){return [k,map[k]];}).sort(function(a,b){return b[1]-a[1];});
+}
+function barsHtml(pairs){
+  if (!pairs.length) return '<div class="empty">Ekhono kono income entry nei.</div>';
+  var max = pairs[0][1] || 1;
+  return pairs.map(function(p){
+    return '<div class="barRow"><div class="nm">'+esc(p[0])+'</div><div class="barTrack"><div class="barFill" style="width:'+Math.max(3,Math.round(p[1]/max*100))+'%"></div></div><div class="bv">'+fmt(p[1])+'</div></div>';
+  }).join('');
+}
+
+/* ================= Dashboard ================= */
+var dashPeriod = 'today';
+function setDashPeriod(p){ dashPeriod = p; go('dashboard'); }
+function periodRange(p){
+  var t = startOfDay(now());
+  if (p==='today') return [t, t+86400000];
+  if (p==='week') return [t-6*86400000, t+86400000];
+  var d = new Date(); return [new Date(d.getFullYear(),d.getMonth(),1).getTime(), new Date(d.getFullYear(),d.getMonth()+1,1).getTime()];
+}
+function vDashboard(){
+  var t = startOfDay(now());
+  var today = sumEntries(entriesBetween(t, t+86400000));
+  var range = periodRange(dashPeriod);
+  var cats = catBreakdown(entriesBetween(range[0], range[1]));
+  var low = lowStock();
+  var active = S.sessions.filter(function(s){return s.status!=='done';}).length;
+  var h = '<div class="viewHead"><h2>🏠 Ajker Hisab</h2><span class="small">Today\'s summary</span><div class="spacer"></div>'
+    + '<button class="btn sm" onclick="openEntry()">＋ Notun Entry</button></div>';
+  h += '<div class="grid">'
+    + stat('💰 Ajker Income', fmt(today.income), today.count + ' ta entry')
+    + stat('📈 Lav (Profit)', fmt(today.lav), 'mot lav')
+    + stat('🏦 Amar Taka', fmt(today.amar), 'amar taka')
+    + stat('🧾 Khorcha', fmt(today.expense), 'ajker khorcha')
+    + stat('📌 Baki Baki', fmt(totalDues()), S.customers.length + ' customer')
+    + stat('🖥️ PC Cholche', active + ' / ' + S.settings.pcCount, 'active session')
+    + '</div>';
+  if (low.length) {
+    h += '<div class="notice">⚠️ <b>Stock kom:</b> ' + low.map(function(s){return esc(s.name)+' ('+num(s.qty)+' '+esc(s.unit)+')';}).join(', ')
+      + ' &nbsp;<button class="btn sm ghost" onclick="go(\'stock\')">Stock dekho</button></div>';
+  }
+  h += '<div class="sectionTitle">⚡ Quick Entry — service-e tap koro</div><div class="quickGrid">'
+    + S.services.map(function(s){
+        return '<button class="quick" onclick="quickEntry(\''+s.id+'\')">'+esc(s.name)
+          + '<span class="rate">'+(s.rate>0?fmt(s.rate)+(s.unit?' / '+esc(s.unit):''):'amount likho')+'</span></button>';
+      }).join('')
+    + '<button class="quick" onclick="openEntry(null,\'expense\')">🧾 Khorcha<span class="rate">expense</span></button></div>';
+  h += '<div class="sectionTitle">📊 Category hisebe income</div>'
+    + '<div class="filters">'
+    + [['today','Ajke'],['week','Ei Soptaho'],['month','Ei Mash']].map(function(p){
+        return '<button class="chip'+(dashPeriod===p[0]?' on':'')+'" onclick="setDashPeriod(\''+p[0]+'\')">'+p[1]+'</button>';
+      }).join('') + '</div>'
+    + '<div class="card">' + barsHtml(cats) + '</div>';
+  var recent = S.entries.slice().sort(function(a,b){return b.date-a.date;}).slice(0,6);
+  h += '<div class="sectionTitle">🕐 Sesh entry gulo</div>';
+  h += recent.length ? recent.map(entryRow).join('') : '<div class="empty">Ekhono kono entry nei.<br>Uporer Quick Entry theke prothom entry dao.</div>';
+  return h;
+}
+function stat(lbl, val, sub){
+  return '<div class="card stat"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div><div class="sub">'+sub+'</div></div>';
+}
+function quickEntry(sid){
+  var s = byId('services', sid);
+  openEntry(null, 'income', s ? s.name : '', s ? s.rate : '');
+}
+
+/* ================= PC Sessions ================= */
+function activeSessionFor(pc){
+  return S.sessions.find(function(s){ return s.pc===pc && s.status!=='done'; });
+}
+function sessionElapsed(s, at){
+  var end = s.status==='paused' ? s.pauseStart : (at || now());
+  return Math.max(0, end - s.start - (s.pausedMs||0));
+}
+function sessionBill(s){
+  var mins = sessionElapsed(s)/60000;
+  var amt = Math.ceil(mins/60 * (+S.settings.hourly||0));
+  return Math.max(+S.settings.minCharge||0, amt);
+}
+function fmtDur(ms){
+  var sec = Math.floor(ms/1000), h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  return (h>0?h+':':'') + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+var sessSearch = '';
+function vSessions(){
+  var h = '<div class="viewHead"><h2>🖥️ PC Session</h2><span class="small">'+fmt(S.settings.hourly)+'/hour · min '+fmt(S.settings.minCharge)+'</span>'
+    + '<div class="spacer"></div><button class="btn sm ghost" onclick="go(\'settings\')">⚙️ Rate/PC bodlao</button></div>';
+  h += '<div class="pcGrid">';
+  for (var i=1;i<=S.settings.pcCount;i++) {
+    var s = activeSessionFor(i);
+    if (!s) {
+      h += '<div class="pc free"><div class="pcName"><span class="statusDot" style="background:#22c55e"></span>PC-'+i+'</div>'
+        + '<div class="muted">Faka ache (Free)</div>'
+        + '<div class="btns"><button class="btn good" onclick="openStartSession('+i+')">▶ Start</button></div></div>';
+    } else {
+      var paused = s.status==='paused';
+      h += '<div class="pc '+(paused?'paused':'occ')+'"><div class="pcName"><span class="statusDot" style="background:'+(paused?'#d97706':'#9333ea')+'"></span>PC-'+i+(paused?' ⏸ Paused':'')+'</div>'
+        + '<div><b>'+esc(s.name||'Customer')+'</b>'+(s.phone?' · '+esc(s.phone):'')+'</div>'
+        + '<div class="small">Start: '+tstr(s.start)+'</div>'
+        + '<div class="timer" data-timer="'+s.id+'">'+fmtDur(sessionElapsed(s))+'</div>'
+        + '<div class="small">Bill ekhon: <b data-bill="'+s.id+'">'+fmt(sessionBill(s))+'</b></div>'
+        + '<div class="btns">'
+        + (paused
+            ? '<button class="btn ghost" onclick="resumeSession(\''+s.id+'\')">▶ Resume</button>'
+            : '<button class="btn ghost" onclick="pauseSession(\''+s.id+'\')">⏸ Pause</button>')
+        + '<button class="btn" onclick="openStopSession(\''+s.id+'\')">⏹ Stop / Bill</button>'
+        + '</div></div>';
+    }
+  }
+  h += '</div>';
+  var hist = S.sessions.filter(function(s){return s.status==='done';})
+    .filter(function(s){ var q=sessSearch.toLowerCase(); return !q || (s.name||'').toLowerCase().indexOf(q)>-1 || (s.phone||'').indexOf(q)>-1; })
+    .sort(function(a,b){return b.end-a.end;}).slice(0,40);
+  h += '<div class="sectionTitle">🕐 Session history</div>'
+    + '<div class="filters"><input type="search" placeholder="Name / phone diye khujo…" value="'+esc(sessSearch)+'" oninput="sessSearch=this.value;go(\'sessions\');var i=document.querySelector(\'.filters input\');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>';
+  h += hist.length ? hist.map(function(s){
+    return '<div class="rowItem"><div class="grow"><div class="t1">PC-'+s.pc+' · '+esc(s.name||'Customer')+'</div>'
+      + '<div class="t2">'+dstr(s.start)+' · '+tstr(s.start)+' → '+tstr(s.end)+' · '+fmtDur(s.end-s.start-(s.pausedMs||0))+'</div></div>'
+      + '<div class="amt pos">'+fmt(s.amount)+'</div></div>';
+  }).join('') : '<div class="empty">Ekhono kono sesh session nei.</div>';
+  return h;
+}
+setInterval(function(){
+  document.querySelectorAll('[data-timer]').forEach(function(el){
+    var s = byId('sessions', el.dataset.timer);
+    if (s) { el.textContent = fmtDur(sessionElapsed(s));
+      var b = document.querySelector('[data-bill="'+s.id+'"]'); if (b) b.textContent = fmt(sessionBill(s)); }
+  });
+}, 1000);
+function openStartSession(pc){
+  openModal('<h3>▶ PC-'+pc+' Start</h3><div class="small">Customer-er nam ar phone (phone dile baki/bill-e subidha)</div>'
+    + '<label class="f">Customer name</label><input class="in" id="ssName" placeholder="Nam">'
+    + '<label class="f">Phone</label><input class="in" id="ssPhone" type="tel" placeholder="Mobile number">'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn good" onclick="startSession('+pc+')">▶ Start koro</button></div>');
+  setTimeout(function(){document.getElementById('ssName').focus();},60);
+}
+function startSession(pc){
+  S.sessions.push({ id:uid(), pc:pc, name:document.getElementById('ssName').value.trim(),
+    phone:document.getElementById('ssPhone').value.trim(), start:now(), end:null,
+    pausedMs:0, pauseStart:null, status:'active', amount:0, updatedAt:now() });
+  touch(); closeModal(); go('sessions'); toast('PC-'+pc+' start holo ▶');
+}
+function pauseSession(id){ var s=byId('sessions',id); s.status='paused'; s.pauseStart=now(); s.updatedAt=now(); touch(); go('sessions'); }
+function resumeSession(id){ var s=byId('sessions',id); s.pausedMs=(s.pausedMs||0)+(now()-s.pauseStart); s.pauseStart=null; s.status='active'; s.updatedAt=now(); touch(); go('sessions'); }
+function openStopSession(id){
+  var s = byId('sessions', id);
+  var mins = Math.round(sessionElapsed(s)/60000);
+  openModal('<h3>⏹ PC-'+s.pc+' Stop — Bill</h3>'
+    + '<div class="small">'+esc(s.name||'Customer')+' · '+mins+' minute · '+fmt(S.settings.hourly)+'/hour</div>'
+    + '<label class="f">Bill amount (₹)</label><input class="in" id="stAmt" type="number" min="0" value="'+sessionBill(s)+'">'
+    + '<label class="f">Payment</label><select class="in" id="stPay"><option>Cash</option><option>UPI</option><option>Card</option><option>Baki</option></select>'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn" onclick="stopSession(\''+id+'\')">Bill kore sesh koro</button></div>');
+}
+function stopSession(id){
+  var s = byId('sessions', id);
+  var amt = parseFloat(document.getElementById('stAmt').value) || 0;
+  var pay = document.getElementById('stPay').value;
+  if (s.status==='paused' && s.pauseStart) { s.pausedMs=(s.pausedMs||0)+(now()-s.pauseStart); s.pauseStart=null; }
+  s.status='done'; s.end = now(); s.amount = amt; s.updatedAt = now();
+  var custId = null;
+  if (pay==='Baki' || s.phone) custId = findOrCreateCustomer(s.name, s.phone);
+  var e = { id:uid(), type:'income', date:now(), category:'Internet Browsing', amount:amt,
+    lav:null, note:'PC-'+s.pc+' · '+Math.round(sessionElapsed(s,s.end)/60000)+' min'+(s.name?' · '+s.name:''),
+    pay:pay, customerId:custId, billNo:null, updatedAt:now() };
+  S.entries.push(e); s.entryId = e.id;
+  touch(); closeModal(); go('sessions');
+  toast('Bill holo: '+fmt(amt)+' ('+pay+') ✓');
+  playSound(amt);
+  showBill(e.id);
+}
+function findOrCreateCustomer(name, phone){
+  var c = null;
+  if (phone) c = S.customers.find(function(x){return x.phone && x.phone===phone;});
+  if (!c && name) c = S.customers.find(function(x){return x.name.toLowerCase()===name.toLowerCase();});
+  if (!c) { c = {id:uid(), name:name||'Customer', phone:phone||'', updatedAt:now()}; S.customers.push(c); }
+  return c.id;
+}
+
+/* ================= Services ================= */
+function vServices(){
+  var h = '<div class="viewHead"><h2>🧾 Service & Rate Card</h2><div class="spacer"></div>'
+    + '<button class="btn sm" onclick="openService()">＋ Notun Service</button></div>';
+  h += S.services.length ? S.services.map(function(s){
+    return '<div class="rowItem"><div class="grow"><div class="t1">'+esc(s.name)+'</div>'
+      + '<div class="t2">'+(s.unit?'per '+esc(s.unit):'fixed / variable')+'</div></div>'
+      + '<div class="amt">'+(s.rate>0?fmt(s.rate):'—')+'</div>'
+      + '<button class="btn sm ghost" onclick="quickEntry(\''+s.id+'\')">Entry</button>'
+      + '<button class="btn sm ghost" onclick="openService(\''+s.id+'\')">✏️</button>'
+      + '<button class="btn sm ghost" onclick="delService(\''+s.id+'\')">🗑</button></div>';
+  }).join('') : '<div class="empty">Kono service nei. Notun service add koro.</div>';
+  return h;
+}
+function openService(id){
+  var s = id ? byId('services',id) : {name:'',rate:'',unit:''};
+  openModal('<h3>'+(id?'✏️ Service bodlao':'＋ Notun Service')+'</h3>'
+    + '<label class="f">Service name</label><input class="in" id="svName" value="'+esc(s.name)+'" placeholder="Jemon: Print B&W">'
+    + '<div class="frow"><div><label class="f">Rate (₹)</label><input class="in" id="svRate" type="number" min="0" value="'+esc(s.rate)+'"></div>'
+    + '<div><label class="f">Per (unit)</label><input class="in" id="svUnit" value="'+esc(s.unit)+'" placeholder="page / hour / piece"></div></div>'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn" onclick="saveService(\''+(id||'')+'\')">Save</button></div>');
+}
+function saveService(id){
+  var name = document.getElementById('svName').value.trim();
+  if (!name) return toast('Service-er nam dao.');
+  var data = { name:name, rate:parseFloat(document.getElementById('svRate').value)||0,
+    unit:document.getElementById('svUnit').value.trim(), updatedAt:now() };
+  if (id) Object.assign(byId('services',id), data);
+  else S.services.push(Object.assign({id:uid()}, data));
+  touch(); closeModal(); go('services'); toast('Service save holo ✓');
+}
+function delService(id){
+  var s = byId('services',id);
+  if (!confirm('"'+s.name+'" service delete korbe? Purono entry thakbe.')) return;
+  deleteRecord('services', id); go('services'); toast('Service delete holo.');
+}
+
+/* ================= Hisab ================= */
+var hisabFilter = { q:'', cat:'', from:'', to:'' };
+function entryRow(e){
+  var cust = e.customerId ? byId('customers', e.customerId) : null;
+  var isExp = e.type==='expense';
+  return '<div class="rowItem"><div class="grow"><div class="t1">'+(isExp?'🧾 ':'')+esc(e.category)
+    + (e.pay==='Baki'?' <span class="pill baki">BAKI</span>':'')
+    + (e.billNo?' <span class="pill">Bill #'+e.billNo+'</span>':'')+'</div>'
+    + '<div class="t2">'+dstr(e.date)+' · '+tstr(e.date)+' · '+esc(e.pay||'Cash')
+    + (cust?' · '+esc(cust.name):'')+(e.note?' · '+esc(e.note):'')+'</div></div>'
+    + '<div class="amt '+(isExp?'neg':'pos')+'">'+(isExp?'−':'+')+fmt(e.amount)
+    + (isExp?'':'<span class="sub muted">Lav '+fmt(lavOf(e))+' · Amar '+fmt(amarOf(e))+'</span>')+'</div>'
+    + '<button class="btn sm ghost" onclick="showBill(\''+e.id+'\')" title="Bill">🧾</button>'
+    + '<button class="btn sm ghost" onclick="openEntry(\''+e.id+'\')">✏️</button>'
+    + '<button class="btn sm ghost" onclick="delEntry(\''+e.id+'\')">🗑</button></div>';
+}
+function vHisab(){
+  var cats = [];
+  S.entries.forEach(function(e){ if (cats.indexOf(e.category)<0) cats.push(e.category); });
+  var list = S.entries.filter(function(e){
+    if (hisabFilter.cat && e.category!==hisabFilter.cat) return false;
+    if (hisabFilter.from && e.date < new Date(hisabFilter.from).getTime()) return false;
+    if (hisabFilter.to && e.date >= new Date(hisabFilter.to).getTime()+86400000) return false;
+    if (hisabFilter.q) {
+      var cust = e.customerId ? byId('customers',e.customerId) : null;
+      var hay = (e.category+' '+(e.note||'')+' '+(cust?cust.name:'')).toLowerCase();
+      if (hay.indexOf(hisabFilter.q.toLowerCase())<0) return false;
+    }
+    return true;
+  }).sort(function(a,b){return b.date-a.date;});
+  var tot = sumEntries(list);
+  var h = '<div class="viewHead"><h2>📒 Hisab</h2><span class="small">Daily accounts</span><div class="spacer"></div>'
+    + '<button class="btn sm ghost" onclick="openEntry(null,\'expense\')">🧾 Khorcha</button>'
+    + '<button class="btn sm" onclick="openEntry()">＋ Entry</button></div>';
+  h += '<div class="filters">'
+    + '<input type="search" placeholder="Khujo (category / note / customer)…" value="'+esc(hisabFilter.q)+'" oninput="hisabFilter.q=this.value;refreshHisab(this)">'
+    + '<select onchange="hisabFilter.cat=this.value;go(\'hisab\')"><option value="">Sob category</option>'
+    + cats.map(function(c){return '<option'+(hisabFilter.cat===c?' selected':'')+'>'+esc(c)+'</option>';}).join('') + '</select>'
+    + '<input type="date" value="'+hisabFilter.from+'" onchange="hisabFilter.from=this.value;go(\'hisab\')" title="From">'
+    + '<input type="date" value="'+hisabFilter.to+'" onchange="hisabFilter.to=this.value;go(\'hisab\')" title="To">'
+    + ((hisabFilter.q||hisabFilter.cat||hisabFilter.from||hisabFilter.to)
+        ? '<button class="chip" onclick="hisabFilter={q:\'\',cat:\'\',from:\'\',to:\'\'};go(\'hisab\')">✕ Filter clear</button>' : '')
+    + '</div>';
+  h += '<div class="grid">'
+    + stat('Income', fmt(tot.income), list.length+' ta entry')
+    + stat('Lav', fmt(tot.lav), 'profit')
+    + stat('Amar Taka', fmt(tot.amar), 'amar taka')
+    + stat('Khorcha', fmt(tot.expense), 'expense')
+    + '</div>';
+  if (!list.length) return h + '<div class="empty" style="margin-top:14px">Kono entry pawa gelo na.</div>';
+  var lastDay = '';
+  list.slice(0,300).forEach(function(e){
+    var dk = dayKey(e.date);
+    if (dk !== lastDay) {
+      lastDay = dk;
+      var dayTot = sumEntries(list.filter(function(x){return dayKey(x.date)===dk;}));
+      h += '<div class="dayHead"><span>'+dstr(e.date)+'</span><span class="tot">Income '+fmt(dayTot.income)
+        +' · Lav '+fmt(dayTot.lav)+' · Khorcha '+fmt(dayTot.expense)+'</span></div>';
+    }
+    h += entryRow(e);
+  });
+  if (list.length>300) h += '<div class="small" style="text-align:center">Prothom 300 ta dekhano hocche — filter diye komao.</div>';
+  return h;
+}
+function refreshHisab(input){
+  var pos = input.selectionStart;
+  go('hisab');
+  var i = document.querySelector('.filters input[type=search]');
+  if (i) { i.focus(); i.setSelectionRange(pos,pos); }
+}
+var entryType = 'income';
+function openEntry(id, type, presetCat, presetAmt){
+  var e = id ? byId('entries', id) : null;
+  entryType = e ? e.type : (type || 'income');
+  var cats = entryType==='expense' ? EXPENSE_CATS : S.services.map(function(s){return s.name;}).concat(['Onnanno Income']);
+  var curCat = e ? e.category : (presetCat || cats[0] || '');
+  if (cats.indexOf(curCat)<0) cats.unshift(curCat);
+  var dt = new Date(e ? e.date : now());
+  var dtVal = dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')
+    +'T'+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
+  openModal('<h3>'+(e?'✏️ Entry bodlao':'＋ Notun Entry')+'</h3>'
+    + '<div class="seg" style="margin-top:10px">'
+    + '<button class="'+(entryType==='income'?'on':'')+'" onclick="switchEntryType(\''+(id||'')+'\',\'income\')">💰 Income</button>'
+    + '<button class="'+(entryType==='expense'?'on':'')+'" onclick="switchEntryType(\''+(id||'')+'\',\'expense\')">🧾 Khorcha</button></div>'
+    + '<label class="f">Category / Service</label><select class="in" id="enCat">'
+    + cats.map(function(c){return '<option'+(c===curCat?' selected':'')+'>'+esc(c)+'</option>';}).join('') + '</select>'
+    + '<div class="frow"><div><label class="f">Mot Taka (₹) *</label>'
+    + '<input class="in" id="enAmt" type="number" min="0" step="any" value="'+(e?e.amount:(presetAmt||''))+'" oninput="splitPreview()" placeholder="0"></div>'
+    + (entryType==='income'
+        ? '<div><label class="f">Lav / Profit (₹)</label><input class="in" id="enLav" type="number" min="0" step="any" value="'+(e&&e.lav!==null&&e.lav!==undefined?e.lav:'')+'" oninput="splitPreview()" placeholder="Khali = puro tai lav"></div>'
+        : '<div><label class="f">Date & Time</label><input class="in" id="enDate" type="datetime-local" value="'+dtVal+'"></div>')
+    + '</div>'
+    + (entryType==='income'
+        ? '<div class="splitBox"><div><div class="l">MOT TAKA</div><div class="v" id="spMot">₹0</div></div>'
+          + '<div><div class="l">LAV</div><div class="v pos" id="spLav">₹0</div></div>'
+          + '<div><div class="l">AMAR TAKA</div><div class="v" id="spAmar">₹0</div></div></div>'
+          + '<div class="frow"><div><label class="f">Payment</label><select class="in" id="enPay" onchange="toggleCustRow()">'
+          + ['Cash','UPI','Card','Baki'].map(function(p){return '<option'+(e&&e.pay===p?' selected':'')+'>'+p+'</option>';}).join('') + '</select></div>'
+          + '<div><label class="f">Date & Time</label><input class="in" id="enDate" type="datetime-local" value="'+dtVal+'"></div></div>'
+          + '<div id="custRow"><label class="f">Customer (baki hole must)</label>'
+          + '<select class="in" id="enCust"><option value="">— Customer nei —</option>'
+          + S.customers.map(function(c){return '<option value="'+c.id+'"'+(e&&e.customerId===c.id?' selected':'')+'>'+esc(c.name)+(c.phone?' ('+esc(c.phone)+')':'')+'</option>';}).join('')
+          + '<option value="__new">＋ Notun customer…</option></select>'
+          + '<div id="newCustRow" style="display:none"><div class="frow">'
+          + '<div><label class="f">Notun customer name</label><input class="in" id="enNewName" placeholder="Nam"></div>'
+          + '<div><label class="f">Phone</label><input class="in" id="enNewPhone" type="tel" placeholder="Mobile"></div></div></div></div>'
+        : '')
+    + '<label class="f">Note (iccha hole)</label><input class="in" id="enNote" value="'+esc(e?e.note||'':'')+'" placeholder="Kichu lekhar thakle">'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn" onclick="saveEntry(\''+(id||'')+'\')">💾 Save koro</button></div>');
+  splitPreview(); toggleCustRow();
+  setTimeout(function(){ var a=document.getElementById('enAmt'); if(a&&!a.value)a.focus(); },60);
+}
+function switchEntryType(id, type){
+  var amt = document.getElementById('enAmt') ? document.getElementById('enAmt').value : '';
+  openEntry(id||null, type, '', amt);
+}
+function splitPreview(){
+  var amtEl = document.getElementById('enAmt'); if (!amtEl) return;
+  var amt = parseFloat(amtEl.value) || 0;
+  var lavEl = document.getElementById('enLav');
+  var lav = (!lavEl || lavEl.value==='') ? amt : (parseFloat(lavEl.value)||0);
+  var m=document.getElementById('spMot'), l=document.getElementById('spLav'), a=document.getElementById('spAmar');
+  if (m) m.textContent = fmt(amt);
+  if (l) l.textContent = fmt(lav);
+  if (a) a.textContent = fmt(amt-lav);
+}
+function toggleCustRow(){
+  var sel = document.getElementById('enCust');
+  if (sel) sel.onchange = function(){
+    document.getElementById('newCustRow').style.display = sel.value==='__new' ? 'block' : 'none';
+  };
+}
+function saveEntry(id){
+  var amt = parseFloat(document.getElementById('enAmt').value);
+  if (!(amt>0)) return toast('Mot Taka likho (0-er beshi).');
+  var dateVal = document.getElementById('enDate').value;
+  var data = {
+    type: entryType,
+    category: document.getElementById('enCat').value,
+    amount: amt,
+    date: dateVal ? new Date(dateVal).getTime() : now(),
+    note: document.getElementById('enNote').value.trim(),
+    updatedAt: now()
+  };
+  if (entryType==='income') {
+    var lavVal = document.getElementById('enLav').value;
+    data.lav = lavVal==='' ? null : (parseFloat(lavVal)||0);
+    if (data.lav!==null && data.lav>amt) return toast('Lav Mot Taka-r beshi hote pare na.');
+    data.pay = document.getElementById('enPay').value;
+    var custSel = document.getElementById('enCust').value;
+    if (custSel==='__new') {
+      var nm = document.getElementById('enNewName').value.trim();
+      if (!nm) return toast('Notun customer-er nam dao.');
+      data.customerId = findOrCreateCustomer(nm, document.getElementById('enNewPhone').value.trim());
+    } else data.customerId = custSel || null;
+    if (data.pay==='Baki' && !data.customerId) return toast('Baki hole customer select koro.');
+  } else { data.lav = 0; data.pay = 'Cash'; data.customerId = null; }
+  if (id) Object.assign(byId('entries',id), data);
+  else S.entries.push(Object.assign({id:uid(), billNo:null}, data));
+  touch(); closeModal(); go(view);
+  toast(entryType==='income' ? 'Entry save holo: '+fmt(amt)+' ✓' : 'Khorcha save holo: '+fmt(amt)+' ✓');
+  if (entryType==='income' && !id) playSound(amt);
+}
+function delEntry(id){
+  var e = byId('entries',id);
+  if (!confirm(e.category+' '+fmt(e.amount)+' entry delete korbe?')) return;
+  deleteRecord('entries', id); go(view); toast('Entry delete holo.');
+}
+
+/* ================= Customers & Dues ================= */
+function vCustomers(){
+  var h = '<div class="viewHead"><h2>👥 Customer & Baki</h2><span class="small">Mot baki: <b>'+fmt(totalDues())+'</b></span>'
+    + '<div class="spacer"></div><button class="btn sm" onclick="openCustomer()">＋ Customer</button></div>';
+  if (!S.customers.length) return h + '<div class="empty">Ekhono kono customer nei.<br>Baki entry dewar somoy customer add hobe, ba ekhan theke add koro.</div>';
+  var sorted = S.customers.slice().sort(function(a,b){return customerDue(b.id)-customerDue(a.id);});
+  h += sorted.map(function(c){
+    var due = customerDue(c.id);
+    var spent = S.entries.filter(function(e){return e.customerId===c.id&&e.type!=='expense';})
+      .reduce(function(s,e){return s+(+e.amount||0);},0);
+    var oldest = S.entries.filter(function(e){return e.customerId===c.id&&e.pay==='Baki';})
+      .sort(function(a,b){return a.date-b.date;})[0];
+    var age = (due>0 && oldest) ? Math.floor((now()-oldest.date)/86400000) : 0;
+    return '<div class="rowItem"><div class="grow"><div class="t1">'+esc(c.name)+'</div>'
+      + '<div class="t2">'+(c.phone?esc(c.phone)+' · ':'')+'Mot kenakata '+fmt(spent)
+      + (due>0&&oldest?' · baki '+age+' din dhore':'')+'</div></div>'
+      + '<div class="amt '+(due>0?'neg':'pos')+'">'+(due>0?fmt(due):'✓ Clear')
+      + '<span class="sub muted">'+(due>0?'baki ache':'baki nei')+'</span></div>'
+      + (due>0?'<button class="btn sm good" onclick="openDuePay(\''+c.id+'\')">💵 Taka nao</button>':'')
+      + '<button class="btn sm ghost" onclick="waReminder(\''+c.id+'\')" title="WhatsApp reminder">💬</button>'
+      + '<button class="btn sm ghost" onclick="openCustomer(\''+c.id+'\')">✏️</button>'
+      + '<button class="btn sm ghost" onclick="delCustomer(\''+c.id+'\')">🗑</button></div>';
+  }).join('');
+  var pays = S.payments.slice().sort(function(a,b){return b.date-a.date;}).slice(0,15);
+  if (pays.length) {
+    h += '<div class="sectionTitle">💵 Baki ferot (recent)</div>' + pays.map(function(p){
+      var c = byId('customers', p.customerId);
+      return '<div class="rowItem"><div class="grow"><div class="t1">'+esc(c?c.name:'Customer')+'</div>'
+        + '<div class="t2">'+dstr(p.date)+' · '+tstr(p.date)+(p.note?' · '+esc(p.note):'')+'</div></div>'
+        + '<div class="amt pos">+'+fmt(p.amount)+'</div>'
+        + '<button class="btn sm ghost" onclick="delPayment(\''+p.id+'\')">🗑</button></div>';
+    }).join('');
+  }
+  return h;
+}
+function openCustomer(id){
+  var c = id ? byId('customers',id) : {name:'',phone:''};
+  openModal('<h3>'+(id?'✏️ Customer bodlao':'＋ Notun Customer')+'</h3>'
+    + '<label class="f">Name *</label><input class="in" id="cuName" value="'+esc(c.name)+'" placeholder="Customer-er nam">'
+    + '<label class="f">Phone</label><input class="in" id="cuPhone" type="tel" value="'+esc(c.phone)+'" placeholder="Mobile number">'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn" onclick="saveCustomer(\''+(id||'')+'\')">Save</button></div>');
+}
+function saveCustomer(id){
+  var name = document.getElementById('cuName').value.trim();
+  if (!name) return toast('Customer-er nam dao.');
+  var data = { name:name, phone:document.getElementById('cuPhone').value.trim(), updatedAt:now() };
+  if (id) Object.assign(byId('customers',id), data);
+  else S.customers.push(Object.assign({id:uid()}, data));
+  touch(); closeModal(); go('customers'); toast('Customer save holo ✓');
+}
+function delCustomer(id){
+  var c = byId('customers',id);
+  if (customerDue(id)>0) return toast('Baki ache — age baki clear koro, tarpor delete.');
+  if (!confirm('"'+c.name+'" delete korbe?')) return;
+  deleteRecord('customers', id); go('customers'); toast('Customer delete holo.');
+}
+function openDuePay(cid){
+  var c = byId('customers',cid), due = customerDue(cid);
+  openModal('<h3>💵 Baki taka nao</h3><div class="small">'+esc(c.name)+' · mot baki <b>'+fmt(due)+'</b></div>'
+    + '<label class="f">Koto taka dilo (₹)</label><input class="in" id="dpAmt" type="number" min="0" value="'+due+'">'
+    + '<label class="f">Note</label><input class="in" id="dpNote" placeholder="Cash / UPI…">'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn good" onclick="saveDuePay(\''+cid+'\')">Taka nilam ✓</button></div>');
+}
+function saveDuePay(cid){
+  var amt = parseFloat(document.getElementById('dpAmt').value);
+  if (!(amt>0)) return toast('Takar poriman likho.');
+  S.payments.push({ id:uid(), customerId:cid, amount:amt, date:now(),
+    note:document.getElementById('dpNote').value.trim(), updatedAt:now() });
+  touch(); closeModal(); go('customers');
+  toast('Baki ferot: '+fmt(amt)+' ✓ Baki roilo '+fmt(Math.max(0,customerDue(cid))));
+  playSound(amt);
+}
+function delPayment(id){
+  if (!confirm('Ei baki-ferot entry delete korbe?')) return;
+  deleteRecord('payments', id); go('customers'); toast('Delete holo.');
+}
+function waReminder(cid){
+  var c = byId('customers',cid), due = customerDue(cid);
+  var text = 'Namaskar '+c.name+', '+S.settings.shop+' theke bolchi. Apnar baki ache '+fmt(due)+'. Somoy kore diye dile valo hoy. Dhonnobad.';
+  openModal('<h3>💬 WhatsApp reminder</h3>'
+    + '<textarea class="in" id="waText" rows="4">'+esc(text)+'</textarea>'
+    + '<div class="actions"><button class="btn ghost" onclick="copyText(document.getElementById(\'waText\').value)">📋 Copy koro</button>'
+    + (c.phone ? '<a class="btn good" target="_blank" href="https://wa.me/91'+esc(c.phone.replace(/\D/g,'').slice(-10))+'?text='+encodeURIComponent(text)+'">WhatsApp-e pathao</a>' : '')
+    + '</div>');
+}
+function copyText(t){
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(function(){toast('Copy holo ✓');});
+  else { var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copy holo ✓'); }
+}
+
+/* ================= Billing ================= */
+function billHtml(e){
+  var cust = e.customerId ? byId('customers', e.customerId) : null;
+  var st = S.settings;
+  return '<div class="billBox"><div class="bh"><div style="font-size:1.3rem;font-weight:700">'+esc(st.shop)+'</div>'
+    + (st.address?'<div>'+esc(st.address)+'</div>':'')
+    + (st.phone?'<div>Phone: '+esc(st.phone)+'</div>':'')
+    + (st.gstin?'<div>GSTIN: '+esc(st.gstin)+'</div>':'')
+    + '</div>'
+    + '<table class="tbl">'
+    + '<tr><td>Bill No</td><td><b>#'+e.billNo+'</b></td></tr>'
+    + '<tr><td>Date</td><td>'+dstr(e.date)+' · '+tstr(e.date)+'</td></tr>'
+    + (cust?'<tr><td>Customer</td><td>'+esc(cust.name)+(cust.phone?' ('+esc(cust.phone)+')':'')+'</td></tr>':'')
+    + '<tr><td>Service</td><td>'+esc(e.category)+'</td></tr>'
+    + (e.note?'<tr><td>Details</td><td>'+esc(e.note)+'</td></tr>':'')
+    + '<tr><td>Payment</td><td>'+esc(e.pay||'Cash')+'</td></tr>'
+    + '<tr><td style="font-weight:700;font-size:1.1rem">Total</td><td style="font-weight:700;font-size:1.25rem">'+fmt(e.amount)+'</td></tr>'
+    + '</table><div style="text-align:center;margin-top:10px">Dhonnobad! Abar asben 🙏</div></div>';
+}
+function showBill(entryId){
+  var e = byId('entries', entryId); if (!e) return;
+  if (!e.billNo) { e.billNo = S.settings.billNo++; e.updatedAt = now(); S.settingsUpdatedAt = now(); touch(); }
+  var cust = e.customerId ? byId('customers', e.customerId) : null;
+  var text = S.settings.shop+'\nBill #'+e.billNo+' · '+dstr(e.date)+'\n'+e.category+': '+fmt(e.amount)+' ('+(e.pay||'Cash')+')\nDhonnobad!';
+  openModal('<h3>🧾 Bill #'+e.billNo+'</h3>' + billHtml(e)
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Bondho</button>'
+    + '<button class="btn" onclick="printBill(\''+e.id+'\')">🖨 Print</button>'
+    + '<a class="btn good" target="_blank" href="https://wa.me/'+(cust&&cust.phone?'91'+cust.phone.replace(/\D/g,'').slice(-10):'')+'?text='+encodeURIComponent(text)+'">💬 WhatsApp</a></div>');
+  if (view==='hisab' || view==='dashboard') go(view);
+}
+function printBill(entryId){
+  var e = byId('entries', entryId);
+  document.getElementById('printArea').innerHTML = billHtml(e);
+  window.print();
+}
+
+/* ================= Stock ================= */
+function vStock(){
+  var h = '<div class="viewHead"><h2>📦 Stock</h2><span class="small">Inventory</span><div class="spacer"></div>'
+    + '<button class="btn sm" onclick="openStock()">＋ Notun Item</button></div>';
+  if (!S.stock.length) {
+    h += '<div class="empty">Ekhono stock item nei.<br><br>'
+      + STOCK_PRESETS.map(function(p,i){
+          return '<button class="chip" style="margin:3px" onclick="addPreset('+i+')">＋ '+esc(p[0])+'</button>';
+        }).join('') + '</div>';
+    return h;
+  }
+  h += S.stock.map(function(s){
+    var low = (+s.qty||0) <= (+s.low||0);
+    return '<div class="rowItem"><div class="grow"><div class="t1">'+esc(s.name)+(low?' <span class="pill baki">KOM ACHE</span>':'')+'</div>'
+      + '<div class="t2">Low warning: '+num(s.low)+' '+esc(s.unit)+'-er niche gele</div></div>'
+      + '<div class="amt '+(low?'warnT':'')+'">'+num(s.qty)+' <span class="small">'+esc(s.unit)+'</span></div>'
+      + '<button class="btn sm good" onclick="openStockBuy(\''+s.id+'\')">🛒 Kinlam</button>'
+      + '<button class="btn sm ghost" onclick="openStock(\''+s.id+'\')">✏️</button>'
+      + '<button class="btn sm ghost" onclick="delStock(\''+s.id+'\')">🗑</button></div>';
+  }).join('');
+  h += '<div class="sectionTitle">Quick add</div>' + STOCK_PRESETS
+    .filter(function(p){ return !S.stock.some(function(s){return s.name===p[0];}); })
+    .map(function(p){ var i = STOCK_PRESETS.indexOf(p);
+      return '<button class="chip" style="margin:3px" onclick="addPreset('+i+')">＋ '+esc(p[0])+'</button>'; }).join('');
+  return h;
+}
+function addPreset(i){
+  var p = STOCK_PRESETS[i];
+  S.stock.push({id:uid(), name:p[0], qty:0, unit:p[1], low:p[2], updatedAt:now()});
+  touch(); go('stock'); toast(p[0]+' add holo — poriman bosao ✏️');
+}
+function openStock(id){
+  var s = id ? byId('stock',id) : {name:'',qty:'',unit:'piece',low:''};
+  openModal('<h3>'+(id?'✏️ Stock bodlao':'＋ Notun Stock Item')+'</h3>'
+    + '<label class="f">Item name *</label><input class="in" id="stkName" value="'+esc(s.name)+'" placeholder="Jemon: A4 Paper">'
+    + '<div class="frow"><div><label class="f">Ekhon koto ache</label><input class="in" id="stkQty" type="number" min="0" value="'+esc(s.qty)+'"></div>'
+    + '<div><label class="f">Unit</label><input class="in" id="stkUnit" value="'+esc(s.unit)+'" placeholder="sheet / piece"></div></div>'
+    + '<label class="f">Kom hole warning (koto-r niche)</label><input class="in" id="stkLow" type="number" min="0" value="'+esc(s.low)+'">'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn" onclick="saveStock(\''+(id||'')+'\')">Save</button></div>');
+}
+function saveStock(id){
+  var name = document.getElementById('stkName').value.trim();
+  if (!name) return toast('Item-er nam dao.');
+  var data = { name:name, qty:parseFloat(document.getElementById('stkQty').value)||0,
+    unit:document.getElementById('stkUnit').value.trim()||'piece',
+    low:parseFloat(document.getElementById('stkLow').value)||0, updatedAt:now() };
+  if (id) Object.assign(byId('stock',id), data);
+  else S.stock.push(Object.assign({id:uid()}, data));
+  touch(); closeModal(); go('stock'); toast('Stock save holo ✓');
+}
+function delStock(id){
+  var s = byId('stock',id);
+  if (!confirm('"'+s.name+'" stock theke delete korbe?')) return;
+  deleteRecord('stock', id); go('stock'); toast('Delete holo.');
+}
+function openStockBuy(id){
+  var s = byId('stock',id);
+  openModal('<h3>🛒 '+esc(s.name)+' kinlam</h3><div class="small">Ekhon ache: '+num(s.qty)+' '+esc(s.unit)+'</div>'
+    + '<div class="frow"><div><label class="f">Koto kinle</label><input class="in" id="buyQty" type="number" min="0" placeholder="0"></div>'
+    + '<div><label class="f">Dam koto (₹)</label><input class="in" id="buyCost" type="number" min="0" placeholder="0"></div></div>'
+    + '<div class="small">Dam dile khorcha hisebe hisab-e jog hobe.</div>'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn good" onclick="saveStockBuy(\''+id+'\')">Save</button></div>');
+}
+function saveStockBuy(id){
+  var s = byId('stock',id);
+  var qty = parseFloat(document.getElementById('buyQty').value)||0;
+  var cost = parseFloat(document.getElementById('buyCost').value)||0;
+  if (!(qty>0)) return toast('Koto kinle likho.');
+  s.qty = (+s.qty||0) + qty; s.updatedAt = now();
+  if (cost>0) S.entries.push({ id:uid(), type:'expense', date:now(),
+    category: s.name.toLowerCase().indexOf('ink')>-1||s.name.toLowerCase().indexOf('toner')>-1 ? 'Ink / Toner' : 'Paper',
+    amount:cost, lav:0, note:'Stock kinlam: '+s.name+' × '+qty, pay:'Cash', customerId:null, billNo:null, updatedAt:now() });
+  touch(); closeModal(); go('stock'); toast('Stock jog holo: '+s.name+' ekhon '+num(s.qty)+' '+s.unit+' ✓');
+}
+
+/* ================= Reports ================= */
+var reportPeriod = 'month';
+function setReportPeriod(p){ reportPeriod = p; go('reports'); }
+function vReports(){
+  var range = periodRange(reportPeriod==='today'?'today':reportPeriod);
+  var list = entriesBetween(range[0], range[1]);
+  var tot = sumEntries(list);
+  var cats = catBreakdown(list);
+  var label = {today:'Ajke', week:'Ei Soptaho (7 din)', month:'Ei Mash'}[reportPeriod];
+  var h = '<div class="viewHead"><h2>📊 Report</h2><div class="spacer"></div>'
+    + '<button class="btn sm ghost" onclick="exportCSV()">⬇ Excel/CSV</button>'
+    + '<button class="btn sm" onclick="printReport()">🖨 Print / PDF</button></div>';
+  h += '<div class="filters">'
+    + [['today','Ajke'],['week','Soptaho'],['month','Mash']].map(function(p){
+        return '<button class="chip'+(reportPeriod===p[0]?' on':'')+'" onclick="setReportPeriod(\''+p[0]+'\')">'+p[1]+'</button>';
+      }).join('') + '</div>';
+  h += '<div class="grid">'
+    + stat('💰 Income ('+label+')', fmt(tot.income), list.length+' entry')
+    + stat('📈 Lav', fmt(tot.lav), 'profit')
+    + stat('🏦 Amar Taka', fmt(tot.amar), 'amar taka')
+    + stat('🧾 Khorcha', fmt(tot.expense), 'expense')
+    + stat('✅ Net (Lav − Khorcha)', fmt(tot.net), tot.net>=0?'lav hocche':'khorcha beshi')
+    + stat('📌 Baki Baki', fmt(totalDues()), 'customer-der kache')
+    + '</div>';
+  h += '<div class="sectionTitle">Category hisebe income — '+label+'</div><div class="card">'+barsHtml(cats)+'</div>';
+  // Month comparison: last 6 months lav
+  var months = [], d = new Date();
+  for (var i=5;i>=0;i--) {
+    var md = new Date(d.getFullYear(), d.getMonth()-i, 1);
+    var me = new Date(d.getFullYear(), d.getMonth()-i+1, 1);
+    var mt = sumEntries(entriesBetween(md.getTime(), me.getTime()));
+    months.push([md.toLocaleDateString('en-IN',{month:'short'})+' \''+String(md.getFullYear()).slice(2), mt.lav]);
+  }
+  h += '<div class="sectionTitle">📅 Mash hisebe Lav (sesh 6 mash)</div><div class="card">'
+    + barsHtml(months.filter(function(m){return m[1]>0;}).length?months:[['Data nei',0]]) + '</div>';
+  return h;
+}
+function exportCSV(){
+  var range = periodRange(reportPeriod);
+  var list = entriesBetween(range[0], range[1]).sort(function(a,b){return a.date-b.date;});
+  var rows = [['Date','Time','Type','Category','Mot Taka','Lav','Amar Taka','Payment','Customer','Note']];
+  list.forEach(function(e){
+    var c = e.customerId ? byId('customers',e.customerId) : null;
+    rows.push([dstr(e.date), tstr(e.date), e.type, e.category, e.amount,
+      e.type==='expense'?0:lavOf(e), e.type==='expense'?0:amarOf(e), e.pay||'Cash',
+      c?c.name:'', e.note||'']);
+  });
+  var csv = rows.map(function(r){ return r.map(function(x){ return '"'+String(x).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+  download('tisa-hisab-'+reportPeriod+'.csv', '﻿'+csv, 'text/csv');
+  toast('CSV download holo — Excel-e khulbe ✓');
+}
+function download(name, content, type){
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type:type}));
+  a.download = name; a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);}, 2000);
+}
+function printReport(){
+  var range = periodRange(reportPeriod);
+  var list = entriesBetween(range[0], range[1]);
+  var tot = sumEntries(list);
+  var label = {today:'Ajke', week:'Ei Soptaho', month:'Ei Mash'}[reportPeriod];
+  document.getElementById('printArea').innerHTML =
+    '<h2 style="text-align:center">'+esc(S.settings.shop)+'</h2>'
+    + '<p style="text-align:center">Report — '+label+' · '+dstr(now())+'</p>'
+    + '<table class="tbl">'
+    + '<tr><td>Income</td><td>'+fmt(tot.income)+'</td></tr>'
+    + '<tr><td>Lav (Profit)</td><td>'+fmt(tot.lav)+'</td></tr>'
+    + '<tr><td>Amar Taka</td><td>'+fmt(tot.amar)+'</td></tr>'
+    + '<tr><td>Khorcha</td><td>'+fmt(tot.expense)+'</td></tr>'
+    + '<tr><td><b>Net (Lav − Khorcha)</b></td><td><b>'+fmt(tot.net)+'</b></td></tr>'
+    + '<tr><td>Baki Baki</td><td>'+fmt(totalDues())+'</td></tr></table>'
+    + '<h3>Category hisebe income</h3><table class="tbl">'
+    + catBreakdown(list).map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+fmt(p[1])+'</td></tr>';}).join('')
+    + '</table>';
+  window.print();
+}
+
+/* ================= Settings ================= */
+var RULE_TEXT = 'match /cafe/{userId} { allow read, write: if request.auth != null && request.auth.uid == userId; }';
+function syncStatusHtml(){
+  var userLine = currentUser ? 'Login: <b>'+esc(currentUser.email||'')+'</b>'
+    : (offlineMode ? 'Offline mode (age login kora chilo)' : 'Login nei');
+  var stateLine = {
+    ok:'✅ Cloud sync cholche — phone ar PC-te ekoi data.',
+    syncing:'◌ Sync hocche…',
+    local:'Data ei device-ei save hocche.',
+    offline:'📴 Internet nei — data device-e save hocche, internet ele sync hobe.',
+    error:'⚠️ Sync-e problem hocche — internet check kore Sync Now chap dao.',
+    rules:'⚠️ Cloud sync ekhono ON hoyni — niche-r choto Firebase step-ta korte hobe. Totokhon data ei device-ei safe thakbe.'
+  }[syncState] || '';
+  var h = '<div>'+userLine+'</div><div style="margin-top:4px">'+stateLine+'</div>';
+  if (syncState==='rules' || !currentUser) {
+    h += '<div class="notice"><b>Cloud sync ON korte 1 minute-er kaj:</b><br>'
+      + '1. <b>console.firebase.google.com</b> khulo → project <b>tisa-hisab</b><br>'
+      + '2. Bame <b>Firestore Database → Rules</b> tab-e jao<br>'
+      + '3. Niche-r line-ta rules-er vitore bosiye <b>Publish</b> chap dao:'
+      + '<code class="rule">'+esc(RULE_TEXT)+'</code>'
+      + '<button class="btn sm" onclick="copyText(RULE_TEXT)">📋 Rule copy koro</button>'
+      + '<div class="small" style="margin-top:7px">Publish korar por ekhane eshe <b>Sync Now</b> chap dilei phone-PC sync suru hobe. Purono Hisab app-er data alada thakbe, kichu hobe na.</div></div>';
+  }
+  return h;
+}
+function vSettings(){
+  var st = S.settings;
+  return '<div class="viewHead"><h2>⚙️ Settings</h2></div>'
+    + '<div class="card"><h3>🏪 Dokhaner tothyo</h3>'
+    + '<label class="f">Shop name</label><input class="in" id="setShop" value="'+esc(st.shop)+'">'
+    + '<label class="f">Address</label><input class="in" id="setAddr" value="'+esc(st.address)+'" placeholder="Dokhaner thikana">'
+    + '<div class="frow"><div><label class="f">Phone</label><input class="in" id="setPhone" type="tel" value="'+esc(st.phone)+'"></div>'
+    + '<div><label class="f">GSTIN (thakle)</label><input class="in" id="setGstin" value="'+esc(st.gstin)+'"></div></div>'
+    + '<h3 style="margin-top:20px">🖥️ PC Session</h3>'
+    + '<div class="frow"><div><label class="f">PC koyta</label><input class="in" id="setPc" type="number" min="1" max="50" value="'+st.pcCount+'"></div>'
+    + '<div><label class="f">Rate (₹/hour)</label><input class="in" id="setHourly" type="number" min="0" value="'+st.hourly+'"></div></div>'
+    + '<label class="f">Minimum charge (₹)</label><input class="in" id="setMin" type="number" min="0" value="'+st.minCharge+'">'
+    + '<h3 style="margin-top:20px">🔊 Sound & Theme</h3>'
+    + '<label class="f"><input type="checkbox" id="setSound" '+(st.sound?'checked':'')+'> Payment sound (mobile-e entry-r por)</label>'
+    + '<label class="f"><input type="checkbox" id="setDark" '+(st.dark?'checked':'')+'> Dark mode</label>'
+    + '<button class="btn block" onclick="saveSettings()">💾 Settings save koro</button></div>'
+    + '<div class="card" style="margin-top:14px"><h3>☁️ Login & Sync</h3>'
+    + '<div id="syncStatusBox" style="margin:8px 0">'+syncStatusHtml()+'</div>'
+    + '<div style="display:flex;gap:9px;flex-wrap:wrap">'
+    + '<button class="btn" onclick="syncDown();toast(\'Sync suru holo…\')">🔄 Sync Now</button>'
+    + '<button class="btn ghost" onclick="doLogout()">🚪 Logout</button></div></div>'
+    + '<div class="card" style="margin-top:14px"><h3>💾 Backup</h3>'
+    + '<div class="small" style="margin:6px 0">Majhe majhe backup download kore rekho — phone haraleo data thakbe.</div>'
+    + '<div style="display:flex;gap:9px;flex-wrap:wrap">'
+    + '<button class="btn" onclick="exportBackup()">⬇ Backup download (JSON)</button>'
+    + '<label class="btn ghost" style="cursor:pointer">⬆ Backup ferot ano<input type="file" accept=".json" style="display:none" onchange="importBackup(this)"></label>'
+    + '</div></div>';
+}
+function saveSettings(){
+  var st = S.settings;
+  st.shop = document.getElementById('setShop').value.trim() || 'TISA DIGITAL SERVICES';
+  st.address = document.getElementById('setAddr').value.trim();
+  st.phone = document.getElementById('setPhone').value.trim();
+  st.gstin = document.getElementById('setGstin').value.trim();
+  st.pcCount = Math.max(1, Math.min(50, parseInt(document.getElementById('setPc').value)||6));
+  st.hourly = parseFloat(document.getElementById('setHourly').value)||0;
+  st.minCharge = parseFloat(document.getElementById('setMin').value)||0;
+  st.sound = document.getElementById('setSound').checked;
+  st.dark = document.getElementById('setDark').checked;
+  S.settingsUpdatedAt = now();
+  applyTheme(); touch(); go('settings');
+  toast('Settings save holo ✓');
+}
+function exportBackup(){
+  download('tisa-cyber-cafe-backup-'+new Date().toISOString().slice(0,10)+'.json',
+    JSON.stringify(S, null, 2), 'application/json');
+  toast('Backup download holo ✓');
+}
+function importBackup(input){
+  var file = input.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try {
+      var data = JSON.parse(reader.result);
+      if (!data.settings || !data.entries) throw new Error('bad file');
+      if (!confirm('Backup ferot anle ekhoner data-r sathe merge hobe. Korbe?')) return;
+      S = mergeStates(S, data);
+      saveLocal(); applyTheme(); touch(); go(view);
+      toast('Backup ferot elo ✓');
+    } catch(e){ toast('File-ta thik nei — backup JSON file dao.'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ================= Init ================= */
+applyTheme();
+if ('serviceWorker' in navigator && location.protocol.indexOf('http')===0) {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+document.addEventListener('keydown', function(e){ if (e.key==='Escape') closeModal(); });
+</script>
+</body>
+</html>
