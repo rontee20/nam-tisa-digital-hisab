@@ -1895,7 +1895,7 @@ function vSettings(){
     + '<button class="btn" onclick="syncDown();toast(\'Sync suru holo…\')">🔄 Sync Now</button>'
     + '<button class="btn ghost" onclick="doLogout()">🚪 Logout</button></div></div>'
     + '<div class="card" style="margin-top:14px"><h3>💾 Backup</h3>'
-    + '<div class="small" style="margin:6px 0">Majhe majhe backup download kore rekho — phone haraleo data thakbe.</div>'
+    + '<div class="small" style="margin:6px 0">Majhe majhe backup download kore rekho — phone haraleo data thakbe. Purono TISA Hisab app-er backup file-o ekhane neoa jabe — entry ar baki auto merge hoye jabe.</div>'
     + '<div style="display:flex;gap:9px;flex-wrap:wrap">'
     + '<button class="btn" onclick="exportBackup()">⬇ Backup download (JSON)</button>'
     + '<label class="btn ghost" style="cursor:pointer">⬆ Backup ferot ano<input type="file" accept=".json" style="display:none" onchange="importBackup(this)"></label>'
@@ -1918,12 +1918,148 @@ function exportBackup(){
     JSON.stringify(S, null, 2), 'application/json');
   toast('Backup download holo ✓');
 }
+/* ===== Purono TISA Hisab backup import (old app format) ===== */
+var OLD_CAT_MAP = {
+  'Browsing':'Internet Browsing', 'Form Fillup':'Online Form Fillup',
+  'Xerox':'Xerox', 'Print Colour':'Print Colour', 'Print B&W':'Print B&W',
+  'Bill Payment':'Bill Payment', 'Lamination':'Lamination',
+  'Recharge':'Mobile Recharge',
+  'AEPS Withdraw':'Money Transfer/AEPS', 'AEPS Deposit':'Money Transfer/AEPS',
+  'AEPS Balance Enquiry':'Money Transfer/AEPS', 'AEPS Mini Statement':'Money Transfer/AEPS',
+  'Photo Print':'Passport Photo',
+  'Other Income':'Onnanno/Other', 'Other Expense':'Onnanno/Other',
+  'Kagoj / Paper':'Onnanno/Other', 'Baki Payment':'Baki Payment'
+};
+function oldDateEpoch(s){
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));
+  if (!m) return null;
+  var d = new Date(+m[1], +m[2]-1, +m[3], 12, 0, 0, 0);
+  if (d.getFullYear()!==+m[1] || d.getMonth()!==+m[2]-1 || d.getDate()!==+m[3]) return null;
+  return d.getTime();
+}
+function hashStr(s){
+  var h = 5381; s = String(s);
+  for (var i=0;i<s.length;i++) h = ((h<<5)+h+s.charCodeAt(i))>>>0;
+  return h.toString(36);
+}
+function workCategory(work){
+  var w = String(work||'').toLowerCase();
+  if (w.indexOf('zerox')>-1 || w.indexOf('xerox')>-1) return 'Xerox';
+  if (w.indexOf('recharge')>-1) return 'Mobile Recharge';
+  if (w.indexOf('print')>-1) return 'Print B&W';
+  if (w.indexOf('lamination')>-1) return 'Lamination';
+  if (w.indexOf('form')>-1) return 'Online Form Fillup';
+  if (w.indexOf('browsing')>-1 || w.indexOf('internet')>-1) return 'Internet Browsing';
+  if (w.indexOf('bill')>-1) return 'Bill Payment';
+  if (w.indexOf('aeps')>-1 || w.indexOf('balance')>-1) return 'Money Transfer/AEPS';
+  if (w.indexOf('photo')>-1) return 'Passport Photo';
+  return 'Onnanno/Other';
+}
+function convertOldBackup(data){
+  var oldEntries = data.data.entries || [];
+  var oldDues = Array.isArray(data.data.dues) ? data.data.dues : [];
+  /* Dedupe against existing customers; new customers get deterministic ids
+     so re-importing the same file never duplicates. */
+  var customers = JSON.parse(JSON.stringify(S.customers));
+  function findOrCreate(name, phone){
+    name = String(name||'').trim(); phone = String(phone||'').trim();
+    var c = null;
+    if (phone) c = customers.find(function(x){return x.phone && x.phone===phone;});
+    if (!c && name) c = customers.find(function(x){return x.name.toLowerCase()===name.toLowerCase();});
+    if (!c) {
+      c = { id:'oc-'+hashStr(phone ? 'p:'+phone : 'n:'+name.toLowerCase()),
+            name:name||'Customer', phone:phone||'', updatedAt:now() };
+      customers.push(c);
+    } else if (phone && !c.phone) { c.phone = phone; c.updatedAt = now(); }
+    return c.id;
+  }
+  var entries = [], skipped = 0;
+  oldEntries.forEach(function(e){
+    var amt = +e.amount, ts = oldDateEpoch(e.date);
+    if (!(amt>0) || ts===null) { skipped++; return; }
+    var isExp = e.type==='expense';
+    var hasLav = e.lav!==undefined && e.lav!==null && e.lav!=='' && isFinite(+e.lav);
+    var nm = String(e.name||'').trim();
+    entries.push({
+      id: e.id || ('oe-'+hashStr(JSON.stringify([e.date,e.type,e.category,e.amount,e.name||'',e.note||'']))),
+      billNo: null,
+      type: isExp ? 'expense' : 'income',
+      category: OLD_CAT_MAP[e.category] || e.category || 'Onnanno/Other',
+      amount: amt,
+      date: ts,
+      note: e.note || '',
+      lav: isExp ? 0 : (hasLav ? +e.lav : null),
+      pay: e.method || 'Cash',
+      customerId: nm ? findOrCreate(nm, e.phone) : null,
+      updatedAt: ts
+    });
+  });
+  /* Dues: original work was never an income entry and repayments already
+     sit in entries as 'Baki Payment', so only the REMAINING balance becomes
+     a baki entry — no double-counting. */
+  var bakiCount = 0, bakiTotal = 0;
+  oldDues.forEach(function(d){
+    var cid = findOrCreate(d.name, d.phone);
+    var amount = +d.amount || 0;
+    var paid = (Array.isArray(d.payments) ? d.payments : [])
+      .reduce(function(s,p){ return s + (+p.amount||0); }, 0);
+    var remaining = amount - paid;
+    if (!(remaining>0)) return;
+    var ts = oldDateEpoch(d.date);
+    if (ts===null) ts = oldDateEpoch(d.dueDate);
+    if (ts===null) ts = now();
+    var hasProfit = d.profit!==undefined && d.profit!==null && d.profit!=='' && isFinite(+d.profit);
+    entries.push({
+      id: 'due-' + (d.id || hashStr(JSON.stringify([d.name||'',d.phone||'',d.date||'',d.amount]))),
+      billNo: null,
+      type: 'income',
+      category: workCategory(d.work),
+      amount: remaining,
+      date: ts,
+      note: String(d.work||''),
+      lav: hasProfit && amount>0 ? Math.round(+d.profit * remaining / amount) : null,
+      pay: 'Baki',
+      customerId: cid,
+      updatedAt: ts
+    });
+    bakiCount++; bakiTotal += remaining;
+  });
+  var stock = (Array.isArray(data.data.stockItems) && data.data.stockItems.length>0)
+    || (Array.isArray(data.data.stockTx) && data.data.stockTx.length>0);
+  var conv = {
+    v: 1, updatedAt: now(), settingsUpdatedAt: S.settingsUpdatedAt,
+    settings: JSON.parse(JSON.stringify(S.settings)),
+    entries: entries, customers: customers, payments: [],
+    loans: [], cards: [], emiPayments: [], tombstones: []
+  };
+  return { state: conv, stats: {
+    entries: entries.length - bakiCount, bakiCount: bakiCount,
+    bakiTotal: bakiTotal, skipped: skipped, stock: !!stock } };
+}
 function importBackup(input){
   var file = input.files[0]; if (!file) return;
+  input.value = '';
   var reader = new FileReader();
   reader.onload = function(){
     try {
       var data = JSON.parse(reader.result);
+      var isOld = data && ((data.data && Array.isArray(data.data.entries))
+        || data.app==='tisa-digital-services-hisab');
+      if (isOld) {
+        if (!data.data || !Array.isArray(data.data.entries)) throw new Error('bad file');
+        var nE = data.data.entries.length;
+        var nD = Array.isArray(data.data.dues) ? data.data.dues.length : 0;
+        if (!confirm('Purono Hisab backup pawa geche: '+nE+' entry, '+nD+' baki. Notun app-e merge korbe?')) return;
+        var res = convertOldBackup(data);
+        S = mergeStates(S, res.state);
+        saveLocal(); applyTheme(); touch(); go(view);
+        var msg = 'Purono backup elo ✓ '+res.stats.entries+' entry, '
+          + res.stats.bakiCount+' baki ('+fmt(res.stats.bakiTotal)+')';
+        if (res.stats.skipped) msg += ', '+res.stats.skipped+' bad row bad';
+        if (res.stats.stock) msg += ' · stock data neoa hoyni';
+        toast(msg);
+        return;
+      }
       if (!data.settings || !data.entries) throw new Error('bad file');
       if (!confirm('Backup ferot anle ekhoner data-r sathe merge hobe. Korbe?')) return;
       S = mergeStates(S, data);
