@@ -1274,8 +1274,76 @@ function switchEntryType(id, type){
   var payEl = document.getElementById('enPay'), custEl = document.getElementById('enCust');
   openEntry(id||null, type, '', amt, { pay: payEl?payEl.value:'', customerId: custEl?custEl.value:'' });
 }
+var bakiFixedCustomerId = '';
 function addBaki(customerId){
-  openEntry(null, 'income', '', '', { pay:'Baki', customerId: customerId || '' });
+  bakiFixedCustomerId = customerId || '';
+  var fixed = bakiFixedCustomerId ? byId('customers', bakiFixedCustomerId) : null;
+  var custHtml;
+  if (fixed) {
+    var due = customerDue(fixed.id);
+    custHtml = '<div class="rowItem" style="margin-top:16px"><div class="catIc">'+esc((fixed.name||'?').charAt(0).toUpperCase())+'</div>'
+      + '<div class="grow"><div class="t1">'+esc(fixed.name)+'</div>'
+      + '<div class="t2">'+(fixed.phone?esc(fixed.phone)+' · ':'')+(due>0?'Ekhon baki '+fmt(due):'Baki nei')+'</div></div></div>';
+  } else {
+    custHtml = '<label class="f">Customer</label>'
+      + '<select class="in" id="bkCust" onchange="toggleBakiNewCust()"><option value="">— Customer select koro —</option>'
+      + S.customers.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+(c.phone?' ('+esc(c.phone)+')':'')+'</option>';}).join('')
+      + '<option value="__new">＋ Notun customer…</option></select>'
+      + '<div id="bkNewRow" style="display:none"><div class="frow">'
+      + '<div><label class="f">Notun customer name</label><input class="in" id="bkNewName" placeholder="Nam"></div>'
+      + '<div><label class="f">Phone</label><input class="in" id="bkNewPhone" type="tel" placeholder="Mobile"></div></div></div>';
+  }
+  openModal('<h3>＋ Baki jog koro</h3>'
+    + custHtml
+    + '<label class="f">Koto baki koreche (₹)</label>'
+    + '<input class="in" id="bkAmt" type="number" min="0" step="any" oninput="bakiSplitPreview()" placeholder="0" style="font-size:var(--fs-24);font-weight:700;padding:16px">'
+    + '<label class="f">Tar modhye lav (₹)</label>'
+    + '<input class="in" id="bkLav" type="number" min="0" step="any" oninput="bakiSplitPreview()" placeholder="Khali = puro tai lav">'
+    + '<div class="splitBox"><div><div class="l">MOT</div><div class="v" id="bkMot">₹0</div></div>'
+    + '<div><div class="l">LAV</div><div class="v pos" id="bkLavV">₹0</div></div>'
+    + '<div><div class="l">AMAR TAKA</div><div class="v" id="bkAmar">₹0</div></div></div>'
+    + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
+    + '<button class="btn" onclick="saveSimpleBaki()">Baki jog koro ✓</button></div>');
+  bakiSplitPreview();
+  setTimeout(function(){ var a=document.getElementById('bkAmt'); if(a)a.focus(); },60);
+}
+function toggleBakiNewCust(){
+  var sel = document.getElementById('bkCust');
+  var row = document.getElementById('bkNewRow');
+  if (sel && row) row.style.display = sel.value==='__new' ? 'block' : 'none';
+}
+function bakiSplitPreview(){
+  var amtEl = document.getElementById('bkAmt'); if (!amtEl) return;
+  var amt = parseFloat(amtEl.value) || 0;
+  var lavEl = document.getElementById('bkLav');
+  var lav = (!lavEl || lavEl.value==='') ? amt : (parseFloat(lavEl.value)||0);
+  var m=document.getElementById('bkMot'), l=document.getElementById('bkLavV'), a=document.getElementById('bkAmar');
+  if (m) m.textContent = fmt(amt);
+  if (l) l.textContent = fmt(lav);
+  if (a) a.textContent = fmt(amt-lav);
+}
+function saveSimpleBaki(){
+  var amt = parseFloat(document.getElementById('bkAmt').value);
+  if (!(amt>0)) return toast('Koto baki koreche likho (0-er beshi).');
+  var lavRaw = document.getElementById('bkLav').value.trim();
+  var lav = lavRaw==='' ? null : parseFloat(lavRaw);
+  if (lav!==null && (isNaN(lav) || lav<0)) return toast('Lav 0 ba tar beshi likho.');
+  if (lav!==null && lav>amt) return toast('Lav Mot Taka-r beshi hote pare na.');
+  var customerId = bakiFixedCustomerId || '';
+  if (!customerId) {
+    var custSel = document.getElementById('bkCust').value;
+    if (custSel==='__new') {
+      var nm = document.getElementById('bkNewName').value.trim();
+      if (!nm) return toast('Notun customer-er nam dao.');
+      customerId = findOrCreateCustomer(nm, document.getElementById('bkNewPhone').value.trim());
+    } else customerId = custSel || '';
+  }
+  if (!customerId) return toast('Baki hole customer select koro.');
+  var entry = { id:uid(), billNo:null, type:'income', category:'Baki', amount:amt,
+    lav:lav, pay:'Baki', customerId:customerId, date:now(), note:'', updatedAt:now() };
+  S.entries.push(entry);
+  touch(); closeModal(); go(view);
+  toast('Baki jog holo '+fmt(amt)+' · Lav '+fmt(lavOf(entry))+' · Amar '+fmt(amarOf(entry)));
 }
 function splitPreview(){
   var amtEl = document.getElementById('enAmt'); if (!amtEl) return;
