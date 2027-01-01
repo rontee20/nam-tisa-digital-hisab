@@ -80,6 +80,26 @@ body.dark::before{
   radial-gradient(840px 560px at 104% 4%,color-mix(in srgb,var(--accent2) 24%,transparent),transparent 62%),
   radial-gradient(760px 520px at 46% 114%,color-mix(in srgb,#f472b6 13%,transparent),transparent 64%),
   radial-gradient(560px 400px at 90% 90%,color-mix(in srgb,#f59e0b 10%,transparent),transparent 62%)}
+/* ---- Experiment #1: dark/light wipe transition (TEST clone only) ---- */
+::view-transition-group(root){animation:none}
+::view-transition-old(root){animation:none;mix-blend-mode:normal;z-index:1}
+::view-transition-new(root){mix-blend-mode:normal;z-index:2;
+ animation:themeWipe .6s ease-in-out both;
+ clip-path:circle(0 at var(--theme-wipe-x,50%) var(--theme-wipe-y,50%))}
+@keyframes themeWipe{
+ from{clip-path:circle(0 at var(--theme-wipe-x,50%) var(--theme-wipe-y,50%))}
+ to{clip-path:circle(150% at var(--theme-wipe-x,50%) var(--theme-wipe-y,50%))}}
+html.theme-wipe-fallback,html.theme-wipe-fallback body,
+html.theme-wipe-fallback body *,html.theme-wipe-fallback body::before,
+html.theme-wipe-fallback body *::before,html.theme-wipe-fallback body *::after{
+ transition-property:background-color,color,border-color,box-shadow,fill,stroke !important;
+ transition-duration:.4s !important;transition-timing-function:ease !important}
+@media (prefers-reduced-motion:reduce){
+ ::view-transition-old(root),::view-transition-new(root){animation:none !important;clip-path:none !important}
+ html.theme-wipe-fallback,html.theme-wipe-fallback body,
+ html.theme-wipe-fallback body *,html.theme-wipe-fallback body::before,
+ html.theme-wipe-fallback body *::before,html.theme-wipe-fallback body *::after{
+  transition:none !important}}
 button,input,select,textarea{font-family:inherit;font-size:var(--fs-16)}
 h1,h2,h3{margin:0;line-height:var(--lh-head)}
 .small{font-size:var(--fs-14);color:var(--muted)}
@@ -593,7 +613,7 @@ header.topbar{top:60px}
     <nav class="topNav" id="topNav"></nav>
     <div class="topRight">
       <span class="syncDot" id="syncDot">🧪 Test — sync off</span>
-      <button class="iconBtn" id="darkBtn" onclick="toggleDark()" title="Dark / Light mode">🌙</button>
+      <button class="iconBtn" id="darkBtn" onclick="toggleDark(event)" title="Dark / Light mode">🌙</button>
       <button class="iconBtn" onclick="doLogout()" title="Logout">🚪</button>
       <div class="userChip" id="userChip" title=""><span class="ava" id="userAva">T</span><span class="em" id="userEmail"></span></div>
     </div>
@@ -705,6 +725,12 @@ function playSound(amount){
 
 /* ================= Theme ================= */
 var THEMES = [['#6d28d9','#9333ea'],['#0369a1','#0284c7'],['#15803d','#16a34a'],['#b45309','#d97706'],['#be123c','#e11d48'],['#0f766e','#14b8a6'],['#7c2d12','#ea580c']];
+function syncThemeControls(){
+  var btn = document.getElementById('darkBtn');
+  if (btn) btn.textContent = S.settings.dark ? '☀️' : '🌙';
+  var box = document.getElementById('setDark');
+  if (box) box.checked = !!S.settings.dark;
+}
 function applyTheme(){
   var d = new Date(), start = new Date(d.getFullYear(),0,0);
   var doy = Math.floor((d-start)/86400000);
@@ -712,9 +738,86 @@ function applyTheme(){
   document.documentElement.style.setProperty('--accent', th[0]);
   document.documentElement.style.setProperty('--accent2', th[1]);
   document.body.classList.toggle('dark', !!S.settings.dark);
-  document.getElementById('darkBtn').textContent = S.settings.dark ? '☀️' : '🌙';
+  syncThemeControls();
 }
-function toggleDark(){ S.settings.dark = !S.settings.dark; S.settingsUpdatedAt = now(); applyTheme(); touch(); }
+/* Animated circular wipe for user-initiated theme changes. Rapid clicks are
+   coalesced: S.settings.dark always holds the latest desired theme, and a
+   follow-up wipe runs if the visible theme differs when the current one ends. */
+var themeWipeState = { active:false, desired:null, origin:null, timer:null };
+function themeWipeOrigin(source){
+  if (source && typeof source.clientX === 'number' && typeof source.clientY === 'number'
+      && (source.clientX || source.clientY)) {
+    return { x:source.clientX, y:source.clientY };
+  }
+  var el = source && (source.currentTarget || source.target || source);
+  if (!el || typeof el.getBoundingClientRect !== 'function') {
+    el = document.getElementById('darkBtn');
+  }
+  if (el && typeof el.getBoundingClientRect === 'function') {
+    var r = el.getBoundingClientRect();
+    return { x:r.left + r.width / 2, y:r.top + r.height / 2 };
+  }
+  return { x:(window.innerWidth || 0) / 2, y:(window.innerHeight || 0) / 2 };
+}
+function themeWipeReducedMotion(){
+  return !!(window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function finishThemeWipe(){
+  themeWipeState.active = false;
+  themeWipeState.timer = null;
+  if (themeWipeState.desired !== null
+      && document.body.classList.contains('dark') !== themeWipeState.desired) {
+    runThemeWipe();
+    return;
+  }
+  document.documentElement.classList.remove('theme-wipe-fallback');
+}
+function runThemeWipe(){
+  if (themeWipeState.active) return;
+  if (themeWipeReducedMotion()) { applyTheme(); return; }
+  var origin = themeWipeState.origin || themeWipeOrigin(null);
+  document.documentElement.style.setProperty('--theme-wipe-x', origin.x + 'px');
+  document.documentElement.style.setProperty('--theme-wipe-y', origin.y + 'px');
+  themeWipeState.active = true;
+  if (typeof document.startViewTransition === 'function') {
+    try {
+      var transition = document.startViewTransition(function(){ applyTheme(); });
+      var done = transition && transition.finished
+        ? transition.finished : Promise.resolve();
+      Promise.resolve(done).catch(function(){}).then(finishThemeWipe);
+      return;
+    } catch(e) { /* fall through to the CSS transition below */ }
+  }
+  document.documentElement.classList.add('theme-wipe-fallback');
+  void document.documentElement.offsetWidth; /* commit pre-change styles */
+  applyTheme();
+  clearTimeout(themeWipeState.timer);
+  themeWipeState.timer = setTimeout(finishThemeWipe, 430);
+}
+function toggleThemeWithWipe(eventOrElement, desiredDark){
+  var desired = typeof desiredDark === 'boolean' ? desiredDark : !S.settings.dark;
+  themeWipeState.desired = desired;
+  themeWipeState.origin = themeWipeOrigin(eventOrElement);
+  S.settings.dark = desired;
+  S.settingsUpdatedAt = now();
+  var box = document.getElementById('setDark');
+  if (box) box.checked = desired;
+  touch();
+  if (themeWipeReducedMotion()) {
+    clearTimeout(themeWipeState.timer);
+    document.documentElement.classList.remove('theme-wipe-fallback');
+    applyTheme();
+    return;
+  }
+  if (!themeWipeState.active
+      && document.body.classList.contains('dark') === desired) {
+    applyTheme();
+    return;
+  }
+  runThemeWipe();
+}
+function toggleDark(event){ toggleThemeWithWipe(event); }
 
 /* ================= Auth ================= */
 function loginErr(m){ document.getElementById('loginErr').textContent = m || ''; }
@@ -2197,9 +2300,10 @@ function saveSettings(){
   st.phone = document.getElementById('setPhone').value.trim();
   st.gstin = document.getElementById('setGstin').value.trim();
   st.sound = document.getElementById('setSound').checked;
-  st.dark = document.getElementById('setDark').checked;
+  var darkBox = document.getElementById('setDark');
   S.settingsUpdatedAt = now();
-  applyTheme(); touch(); go('settings');
+  toggleThemeWithWipe(darkBox, darkBox.checked);
+  touch(); go('settings');
   toast('Settings save holo ✓');
 }
 function exportBackup(){
