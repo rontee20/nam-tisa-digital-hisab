@@ -1222,7 +1222,8 @@ function refreshHisab(input){
   if (i) { i.focus(); i.setSelectionRange(pos,pos); }
 }
 var entryType = 'income';
-function openEntry(id, type, presetCat, presetAmt){
+function openEntry(id, type, presetCat, presetAmt, presetOpts){
+  presetOpts = presetOpts || {};
   var e = id ? byId('entries', id) : null;
   entryType = e ? e.type : (type || 'income');
   var cats = entryType==='expense' ? EXPENSE_CATS : CATEGORIES.slice();
@@ -1249,14 +1250,14 @@ function openEntry(id, type, presetCat, presetAmt){
           + '<div><div class="l">LAV</div><div class="v pos" id="spLav">₹0</div></div>'
           + '<div><div class="l">AMAR TAKA</div><div class="v" id="spAmar">₹0</div></div></div>'
           + '<div class="frow"><div><label class="f">Payment</label><select class="in" id="enPay" onchange="toggleCustRow()">'
-          + ['Cash','UPI','Card','Baki'].map(function(p){return '<option'+(e&&e.pay===p?' selected':'')+'>'+p+'</option>';}).join('') + '</select></div>'
+          + ['Cash','UPI','Card','Baki'].map(function(p){return '<option'+(((e?e.pay:presetOpts.pay)===p)?' selected':'')+'>'+p+'</option>';}).join('') + '</select></div>'
           + '<div><label class="f">Date & Time</label><input class="in" id="enDate" type="datetime-local" value="'+dtVal+'"></div></div>'
           + '<div id="partialRow" style="display:none"><label class="f">Ekhon koto dilo (₹)</label>'
           + '<input class="in" id="enPaidNow" type="number" min="0" step="any" value="'+(pp?pp.amount:'')+'" placeholder="0">'
           + '<div class="small" style="margin-top:4px">Khali thakle puro tai baki.</div></div>'
           + '<div id="custRow"><label class="f">Customer (baki hole must)</label>'
           + '<select class="in" id="enCust"><option value="">— Customer nei —</option>'
-          + S.customers.map(function(c){return '<option value="'+c.id+'"'+(e&&e.customerId===c.id?' selected':'')+'>'+esc(c.name)+(c.phone?' ('+esc(c.phone)+')':'')+'</option>';}).join('')
+          + S.customers.map(function(c){return '<option value="'+c.id+'"'+(((e?e.customerId:presetOpts.customerId)===c.id)?' selected':'')+'>'+esc(c.name)+(c.phone?' ('+esc(c.phone)+')':'')+'</option>';}).join('')
           + '<option value="__new">＋ Notun customer…</option></select>'
           + '<div id="newCustRow" style="display:none"><div class="frow">'
           + '<div><label class="f">Notun customer name</label><input class="in" id="enNewName" placeholder="Nam"></div>'
@@ -1270,7 +1271,11 @@ function openEntry(id, type, presetCat, presetAmt){
 }
 function switchEntryType(id, type){
   var amt = document.getElementById('enAmt') ? document.getElementById('enAmt').value : '';
-  openEntry(id||null, type, '', amt);
+  var payEl = document.getElementById('enPay'), custEl = document.getElementById('enCust');
+  openEntry(id||null, type, '', amt, { pay: payEl?payEl.value:'', customerId: custEl?custEl.value:'' });
+}
+function addBaki(customerId){
+  openEntry(null, 'income', '', '', { pay:'Baki', customerId: customerId || '' });
 }
 function splitPreview(){
   var amtEl = document.getElementById('enAmt'); if (!amtEl) return;
@@ -1362,7 +1367,8 @@ function delEntry(id){
 /* ================= Customers & Dues ================= */
 function vCustomers(){
   var h = '<div class="viewHead"><h2>👥 Customer & Baki</h2><span class="small">Mot baki: <b>'+fmt(totalDues())+'</b></span>'
-    + '<div class="spacer"></div><button class="btn sm" onclick="openCustomer()">＋ Customer</button></div>';
+    + '<div class="spacer"></div><button class="btn sm" onclick="addBaki()">＋ Baki jog koro</button>'
+    + '<button class="btn sm ghost" onclick="openCustomer()">＋ Customer</button></div>';
   if (!S.customers.length) return h + '<div class="empty">Ekhono kono customer nei.<br>Baki entry dewar somoy customer add hobe, ba ekhan theke add koro.</div>';
   var sorted = S.customers.slice().sort(function(a,b){return customerDue(b.id)-customerDue(a.id);});
   h += '<div class="listCard">' + sorted.map(function(c){
@@ -1377,6 +1383,7 @@ function vCustomers(){
       + (due>0&&oldest?' · baki '+age+' din dhore':'')+'</div></div>'
       + '<div class="amt '+(due>0?'neg':'pos')+'">'+(due>0?fmt(due):'✓ Clear')
       + '<span class="sub muted">'+(due>0?'baki ache':'baki nei')+'</span></div>'
+      + '<button class="btn sm" onclick="addBaki(\''+c.id+'\')">＋ Baki</button>'
       + (due>0?'<button class="btn sm good" onclick="openDuePay(\''+c.id+'\')">💵 Taka nao</button>':'')
       + '<button class="btn sm ghost" onclick="waReminder(\''+c.id+'\')" title="WhatsApp reminder">💬</button>'
       + '<button class="btn sm ghost" onclick="openCustomer(\''+c.id+'\')">✏️</button>'
