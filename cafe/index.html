@@ -2629,8 +2629,37 @@ function importBackup(input){
 /* ================= Init ================= */
 try { if (!localStorage.getItem('tisa_cafe_v4dark')) { S.settings.dark = true; S.settingsUpdatedAt = now(); saveLocal(); localStorage.setItem('tisa_cafe_v4dark','1'); } } catch(e){}
 applyTheme();
+/* Auto-update: notun version ele page nijei reload hobe — purono version-e atke thakbe na */
 if ('serviceWorker' in navigator && location.protocol.indexOf('http')===0) {
-  navigator.serviceWorker.register('sw.js').catch(function(){});
+  var hadController = !!navigator.serviceWorker.controller;
+  var swReloadPending = false;
+  function swModalOpen(){
+    var w = document.getElementById('modalWrap');
+    return !!(w && w.classList.contains('open'));
+  }
+  function swTryReload(){
+    if (!swReloadPending) return;
+    if (swModalOpen()) { setTimeout(swTryReload, 5000); return; }
+    var last = 0;
+    try { last = +sessionStorage.getItem('swReloadedAt') || 0; } catch(e){}
+    if (Date.now() - last < 10000) { swReloadPending = false; return; }
+    try { sessionStorage.setItem('swReloadedAt', String(Date.now())); } catch(e){}
+    swReloadPending = false;
+    location.reload();
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if (!hadController) { hadController = true; return; }
+    swReloadPending = true;
+    swTryReload();
+  });
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    function checkUpdate(){ try { reg.update(); } catch(e){} }
+    checkUpdate();
+    document.addEventListener('visibilitychange', function(){
+      if (!document.hidden) checkUpdate();
+    });
+    setInterval(checkUpdate, 5*60*1000);
+  }).catch(function(){});
 }
 document.addEventListener('keydown', function(e){ if (e.key==='Escape') closeModal(); });
 </script>
