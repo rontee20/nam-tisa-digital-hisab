@@ -585,6 +585,38 @@ body{padding-top:52px}
 header.topbar{top:60px}
 #loginGate{padding-top:76px}
 @media(max-width:640px){body{padding-top:68px}header.topbar{top:76px}#loginGate{padding-top:92px}}
+
+/* ---------- Customer search / picker ---------- */
+.custSearchBar{display:flex;align-items:center;gap:var(--sp-1);margin-bottom:var(--sp-2)}
+.custSearchWrap{position:relative;flex:1;min-width:0}
+.custSearchWrap input{width:100%;min-height:48px;padding:12px 48px 12px var(--sp-2);
+ border:1px solid var(--border);border-radius:var(--r-pill);background:var(--field);
+ color:var(--text);box-shadow:var(--glass-hi)}
+.custSearchWrap input:focus{outline:none;border-color:var(--accent2);background:var(--card-strong)}
+.custSearchCount{white-space:nowrap;font-weight:700}
+.custPick{position:relative}
+.custPickInput{padding-right:48px !important;min-height:48px}
+.custPickClear{position:absolute;right:4px;top:50%;transform:translateY(-50%);
+ width:44px;height:44px;border:none;background:none;color:var(--muted);
+ font-size:var(--fs-16);cursor:pointer;display:flex;align-items:center;
+ justify-content:center;border-radius:50%}
+.custPickList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;
+ max-height:400px;overflow-y:auto;background:var(--card-strong);border:1px solid var(--border);
+ border-radius:var(--r-inner);box-shadow:var(--glass-hi),var(--shadow-lg);padding:4px;
+ -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+.custPickRow{display:flex;align-items:center;gap:var(--sp-1);width:100%;min-height:48px;
+ padding:var(--sp-1) var(--sp-2);border:none;background:none;color:var(--text);
+ cursor:pointer;text-align:left;border-radius:12px;font-family:inherit}
+.custPickRow:active{background:var(--field)}
+.cpMain{flex:1;min-width:0;display:flex;flex-direction:column}
+.cpName{font-weight:700;font-size:var(--fs-16);line-height:var(--lh-head);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpPhone{font-size:var(--fs-14);color:var(--muted);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cpDue{flex:none;font-weight:700;color:var(--warn);font-size:var(--fs-14);white-space:nowrap}
+.custPickNew .cpName{color:var(--accent2)}
+body:not(.dark) .custPickNew .cpName{color:var(--accent)}
+.custPickEmpty{padding:var(--sp-2);color:var(--muted);font-size:var(--fs-14);text-align:center}
 </style>
 </head>
 <body>
@@ -659,7 +691,7 @@ var COLLECTIONS = ['services','entries','customers','payments','sessions','stock
 var CATEGORIES = ['Internet Browsing','Print B&W','Print Colour','Xerox','Scan','Lamination',
   'Passport Photo','Online Form Fillup','Ticket Booking','Mobile Recharge','Bill Payment',
   'Money Transfer/AEPS','PAN Card','Voter ID','Aadhaar Print','Resume','Photo Edit',
-  'CD/DVD Write','Pen Drive Transfer','Onnanno/Other'];
+  'CD/DVD Write','Pen Drive Transfer','Other Income','Onnanno/Other'];
 var EXPENSE_CATS = ['Paper','Ink / Toner','Dokhan Vara (Rent)','Electric Bill','Internet Bill','Staff Salary','Maintenance','Cha-Nasta','EMI/Loan','Credit Card Bill','Onnanno Khorcha'];
 
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
@@ -1059,6 +1091,117 @@ function customerDue(cid){
   return due;
 }
 function totalDues(){ return S.customers.reduce(function(s,c){ return s + Math.max(0, customerDue(c.id)); }, 0); }
+
+/* ================= Customer search ================= */
+function normSearch(x){
+  return String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim();
+}
+function searchDigits(x){ return String(x==null?'':x).replace(/\D/g,''); }
+function customerMatches(c, q){
+  var query = normSearch(q);
+  if (!query) return true;
+  var name = normSearch(c && c.name);
+  var nameOk = query.split(' ').every(function(w){ return name.indexOf(w) > -1; });
+  if (nameOk) return true;
+  var digits = searchDigits(query);
+  return digits.length >= 3 && searchDigits(c && c.phone).indexOf(digits) > -1;
+}
+function searchCustomers(q){
+  var query = normSearch(q);
+  return S.customers.filter(function(c){ return customerMatches(c, query); })
+    .map(function(c){ return { c:c, due:Math.max(0, customerDue(c.id)) }; })
+    .sort(function(a,b){
+      var as = (query && normSearch(a.c.name).indexOf(query) === 0) ? 0 : 1;
+      var bs = (query && normSearch(b.c.name).indexOf(query) === 0) ? 0 : 1;
+      if (as !== bs) return as - bs;
+      if (b.due !== a.due) return b.due - a.due;
+      return String(a.c.name||'').localeCompare(String(b.c.name||''));
+    }).map(function(x){ return x.c; });
+}
+/* Searchable customer picker (replaces plain dropdown — 243+ customers) */
+function customerPickerHtml(prefix, selectedId){
+  var sel = selectedId ? byId('customers', selectedId) : null;
+  return '<div class="custPick" id="'+prefix+'PickWrap">'
+    + '<input class="in custPickInput" id="'+prefix+'CustSearch" type="search" autocomplete="off"'
+    + ' placeholder="🔍 Customer khujo (nam ba phone)" value="'+esc(sel?sel.name:'')+'"'
+    + ' oninput="custPickInput(\''+prefix+'\')" onfocus="custPickFocus(\''+prefix+'\')">'
+    + '<button type="button" class="custPickClear" id="'+prefix+'CustClear" title="Clear"'
+    + ' style="display:'+(sel?'flex':'none')+'" onclick="custPickClear(\''+prefix+'\')">✕</button>'
+    + '<input type="hidden" id="'+prefix+'Cust" value="'+esc(sel?sel.id:'')+'">'
+    + '<div class="custPickList" id="'+prefix+'CustList" style="display:none"></div></div>';
+}
+function custPickEls(prefix){
+  return { input:document.getElementById(prefix+'CustSearch'),
+    hidden:document.getElementById(prefix+'Cust'),
+    list:document.getElementById(prefix+'CustList'),
+    clear:document.getElementById(prefix+'CustClear') };
+}
+function custPickNewRow(prefix){
+  return document.getElementById(prefix==='en' ? 'newCustRow' : 'bkNewRow');
+}
+function custPickSyncNew(prefix){
+  var e = custPickEls(prefix), row = custPickNewRow(prefix);
+  if (row) row.style.display = (e.hidden && e.hidden.value==='__new') ? 'block' : 'none';
+  if (e.clear) e.clear.style.display =
+    ((e.hidden && e.hidden.value) || (e.input && e.input.value)) ? 'flex' : 'none';
+}
+function custPickRender(prefix){
+  var e = custPickEls(prefix); if (!e.list) return;
+  var q = e.input ? e.input.value : '';
+  var results = searchCustomers(q).slice(0,8);
+  var html = results.map(function(c){
+    var due = customerDue(c.id);
+    return '<button type="button" class="custPickRow" onclick="custPickSelect(\''+prefix+'\',\''+c.id+'\')">'
+      + '<span class="cpMain"><span class="cpName">'+esc(c.name)+'</span>'
+      + (c.phone ? '<span class="cpPhone">'+esc(c.phone)+'</span>' : '') + '</span>'
+      + (due>0 ? '<span class="cpDue">Baki '+fmt(due)+'</span>' : '') + '</button>';
+  }).join('');
+  if (!results.length && normSearch(q))
+    html += '<div class="custPickEmpty">Pawa gelo na — banan check koro.</div>';
+  html += '<button type="button" class="custPickRow custPickNew" onclick="custPickNew(\''+prefix+'\')">'
+    + '<span class="cpMain"><span class="cpName">＋ Notun customer…</span>'
+    + (normSearch(q) ? '<span class="cpPhone">"'+esc(q.trim())+'" name-e add hobe</span>' : '')
+    + '</span></button>';
+  e.list.innerHTML = html;
+  e.list.style.display = 'block';
+  custPickSyncNew(prefix);
+}
+function custPickInput(prefix){
+  var e = custPickEls(prefix); if (!e.input || !e.hidden) return;
+  if (e.hidden.value==='__new') e.hidden.value = '';
+  var sel = e.hidden.value ? byId('customers', e.hidden.value) : null;
+  if (sel && normSearch(e.input.value) !== normSearch(sel.name)) e.hidden.value = '';
+  custPickRender(prefix);
+}
+function custPickFocus(prefix){
+  custPickInput(prefix);
+  var e = custPickEls(prefix);
+  if (e.input && typeof e.input.scrollIntoView === 'function') {
+    setTimeout(function(){
+      try { e.input.scrollIntoView({ block:'start', behavior:'smooth' }); } catch(err){}
+    }, 300);
+  }
+}
+function custPickSelect(prefix, id){
+  var e = custPickEls(prefix), c = byId('customers', id); if (!c) return;
+  e.hidden.value = id; e.input.value = c.name; e.list.style.display = 'none';
+  custPickSyncNew(prefix);
+}
+function custPickNew(prefix){
+  var e = custPickEls(prefix);
+  var q = e.input ? e.input.value.trim() : '';
+  e.hidden.value = '__new'; e.list.style.display = 'none';
+  var nameEl = document.getElementById(prefix==='en' ? 'enNewName' : 'bkNewName');
+  if (nameEl && q && !/^\d+$/.test(q.replace(/\s/g,''))) nameEl.value = q;
+  custPickSyncNew(prefix);
+  if (nameEl) nameEl.focus();
+}
+function custPickClear(prefix){
+  var e = custPickEls(prefix);
+  e.hidden.value = ''; e.input.value = '';
+  custPickSyncNew(prefix); custPickRender(prefix); e.input.focus();
+}
+
 function partialPaymentOf(e){
   if (!e) return null;
   var p = null;
@@ -1090,7 +1233,7 @@ var CAT_ICON = {'Internet Browsing':'🌐','Print B&W':'🖨️','Print Colour':
   'Scan':'📠','Lamination':'🪪','Passport Photo':'📸','Online Form Fillup':'📝',
   'Ticket Booking':'🎫','Mobile Recharge':'📱','Bill Payment':'🧾','Money Transfer/AEPS':'💸',
   'PAN Card':'💳','Voter ID':'🗳️','Aadhaar Print':'🪪','Resume':'📋','Photo Edit':'🖼️',
-  'CD/DVD Write':'💿','Pen Drive Transfer':'🔌','Onnanno/Other':'✨'};
+  'CD/DVD Write':'💿','Pen Drive Transfer':'🔌','Other Income':'💵','Onnanno/Other':'✨'};
 function catIcon(cat, isExp){ return isExp ? '🧾' : (CAT_ICON[cat] || '💰'); }
 function updateUserChip(){
   var email = '';
@@ -1291,8 +1434,11 @@ function vHisab(){
     if (hisabFilter.to && e.date >= new Date(hisabFilter.to).getTime()+86400000) return false;
     if (hisabFilter.q) {
       var cust = e.customerId ? byId('customers',e.customerId) : null;
-      var hay = (e.category+' '+(e.note||'')+' '+(cust?cust.name:'')).toLowerCase();
-      if (hay.indexOf(hisabFilter.q.toLowerCase())<0) return false;
+      var hay = normSearch(e.category+' '+(e.note||''));
+      var words = normSearch(hisabFilter.q).split(' ');
+      var ok = words.every(function(w){ return hay.indexOf(w)>-1; })
+        || (cust && customerMatches(cust, hisabFilter.q));
+      if (!ok) return false;
     }
     return true;
   }).sort(function(a,b){return b.date-a.date;});
@@ -1333,10 +1479,11 @@ function vHisab(){
   return h;
 }
 function refreshHisab(input){
-  var pos = input.selectionStart;
+  var pos = input.selectionStart, y = window.scrollY || 0;
   go('hisab');
+  window.scrollTo(0, y);
   var i = document.querySelector('.filters input[type=search]');
-  if (i) { i.focus(); i.setSelectionRange(pos,pos); }
+  if (i) { i.focus(); try { i.setSelectionRange(pos,pos); } catch(e){} }
 }
 var entryType = 'income';
 function openEntry(id, type, presetCat, presetAmt, presetOpts){
@@ -1373,9 +1520,7 @@ function openEntry(id, type, presetCat, presetAmt, presetOpts){
           + '<input class="in" id="enPaidNow" type="number" min="0" step="any" value="'+(pp?pp.amount:'')+'" placeholder="0">'
           + '<div class="small" style="margin-top:4px">Khali thakle puro tai baki.</div></div>'
           + '<div id="custRow"><label class="f">Customer (baki hole must)</label>'
-          + '<select class="in" id="enCust"><option value="">— Customer nei —</option>'
-          + S.customers.map(function(c){return '<option value="'+c.id+'"'+(((e?e.customerId:presetOpts.customerId)===c.id)?' selected':'')+'>'+esc(c.name)+(c.phone?' ('+esc(c.phone)+')':'')+'</option>';}).join('')
-          + '<option value="__new">＋ Notun customer…</option></select>'
+          + customerPickerHtml('en', e?e.customerId:presetOpts.customerId)
           + '<div id="newCustRow" style="display:none"><div class="frow">'
           + '<div><label class="f">Notun customer name</label><input class="in" id="enNewName" placeholder="Nam"></div>'
           + '<div><label class="f">Phone</label><input class="in" id="enNewPhone" type="tel" placeholder="Mobile"></div></div></div></div>'
@@ -1403,9 +1548,7 @@ function addBaki(customerId){
       + '<div class="t2">'+(fixed.phone?esc(fixed.phone)+' · ':'')+(due>0?'Ekhon baki '+fmt(due):'Baki nei')+'</div></div></div>';
   } else {
     custHtml = '<label class="f">Customer</label>'
-      + '<select class="in" id="bkCust" onchange="toggleBakiNewCust()"><option value="">— Customer select koro —</option>'
-      + S.customers.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+(c.phone?' ('+esc(c.phone)+')':'')+'</option>';}).join('')
-      + '<option value="__new">＋ Notun customer…</option></select>'
+      + customerPickerHtml('bk', '')
       + '<div id="bkNewRow" style="display:none"><div class="frow">'
       + '<div><label class="f">Notun customer name</label><input class="in" id="bkNewName" placeholder="Nam"></div>'
       + '<div><label class="f">Phone</label><input class="in" id="bkNewPhone" type="tel" placeholder="Mobile"></div></div></div>';
@@ -1424,11 +1567,7 @@ function addBaki(customerId){
   bakiSplitPreview();
   setTimeout(function(){ var a=document.getElementById('bkAmt'); if(a)a.focus(); },60);
 }
-function toggleBakiNewCust(){
-  var sel = document.getElementById('bkCust');
-  var row = document.getElementById('bkNewRow');
-  if (sel && row) row.style.display = sel.value==='__new' ? 'block' : 'none';
-}
+function toggleBakiNewCust(){ custPickSyncNew('bk'); }
 function bakiSplitPreview(){
   var amtEl = document.getElementById('bkAmt'); if (!amtEl) return;
   var amt = parseFloat(amtEl.value) || 0;
@@ -1476,10 +1615,7 @@ function toggleCustRow(){
   var pay = document.getElementById('enPay');
   var pr = document.getElementById('partialRow');
   if (pr) pr.style.display = (pay && pay.value==='Baki') ? 'block' : 'none';
-  var sel = document.getElementById('enCust');
-  if (sel) sel.onchange = function(){
-    document.getElementById('newCustRow').style.display = sel.value==='__new' ? 'block' : 'none';
-  };
+  custPickSyncNew('en');
 }
 function saveEntry(id){
   var amt = parseFloat(document.getElementById('enAmt').value);
@@ -1550,13 +1686,35 @@ function delEntry(id){
 }
 
 /* ================= Customers & Dues ================= */
+var bakiSearchQ = '';
+function refreshBakiSearch(input){
+  bakiSearchQ = input.value;
+  var pos = input.selectionStart, y = window.scrollY || 0;
+  go('customers');
+  window.scrollTo(0, y);
+  var i = document.getElementById('bakiSearch');
+  if (i) { i.focus(); try { i.setSelectionRange(pos,pos); } catch(e){} }
+}
+function clearBakiSearch(){
+  bakiSearchQ = '';
+  go('customers');
+  var i = document.getElementById('bakiSearch');
+  if (i) i.focus();
+}
 function vCustomers(){
   var h = '<div class="viewHead"><h2>👥 Customer & Baki</h2><span class="small">Mot baki: <b>'+fmt(totalDues())+'</b></span>'
     + '<div class="spacer"></div><button class="btn sm" onclick="addBaki()">＋ Baki jog koro</button>'
     + '<button class="btn sm ghost" onclick="openCustomer()">＋ Customer</button></div>';
   if (!S.customers.length) return h + '<div class="empty">Ekhono kono customer nei.<br>Baki entry dewar somoy customer add hobe, ba ekhan theke add koro.</div>';
-  var sorted = S.customers.slice().sort(function(a,b){return customerDue(b.id)-customerDue(a.id);});
-  h += '<div class="listCard">' + sorted.map(function(c){
+  var sorted = searchCustomers(bakiSearchQ);
+  h += '<div class="custSearchBar"><div class="custSearchWrap">'
+    + '<input type="search" id="bakiSearch" placeholder="🔍 Customer khujo (nam ba phone)"'
+    + ' value="'+esc(bakiSearchQ)+'" oninput="refreshBakiSearch(this)" autocomplete="off">'
+    + (bakiSearchQ ? '<button type="button" class="custPickClear" onclick="clearBakiSearch()" title="Clear">✕</button>' : '')
+    + '</div><span class="small custSearchCount">'+sorted.length+' jon</span></div>';
+  if (!sorted.length)
+    h += '<div class="empty">Pawa gelo na — banan check koro, ba notun customer jog koro.</div>';
+  else h += '<div class="listCard">' + sorted.map(function(c){
     var due = customerDue(c.id);
     var spent = S.entries.filter(function(e){return e.customerId===c.id&&e.type!=='expense';})
       .reduce(function(s,e){return s+(+e.amount||0);},0);
@@ -2018,7 +2176,7 @@ function openEmiPay(loanId){
     + '<div class="frow"><div><label class="f">Amount (₹)</label>'
     + '<input class="in" id="epAmt" type="number" min="0" step="any" value="'+(loan.emi||'')+'"></div>'
     + '<div><label class="f">Payment date</label><input class="in" id="epDate" type="date" value="'+dVal+'"></div></div>'
-    + '<label class="checkRow"><input type="checkbox" id="epHisab"><span>Hisab-e khorcha hisebe jog koro'
+    + '<label class="checkRow"><input type="checkbox" id="epHisab" checked><span>Hisab-e khorcha hisebe jog koro'
     + '<small>Category: EMI/Loan · Note: '+esc(loan.lender)+'</small></span></label>'
     + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
     + '<button class="btn good" onclick="saveEmiPay(\''+loanId+'\')">✓ Paid mark koro</button></div>');
@@ -2042,7 +2200,7 @@ function saveEmiPay(loanId){
   S.emiPayments.push({ id:uid(), kind:'emi', loanId:loanId, month:mk,
     date:date, amount:amt, entryId:entryId, updatedAt:now() });
   touch(); closeModal(); go(view);
-  toast(loan.lender+' EMI paid: '+fmt(amt)+' ✓');
+  toast(loan.lender+' EMI paid: '+fmt(amt)+' ✓'+(entryId?' · Hisab-e khorcha jog holo':''));
 }
 function delEmiPayment(payId){
   var p = byId('emiPayments', payId); if (!p) return;
@@ -2156,7 +2314,7 @@ function openCardPay(id){
     + '<div class="frow"><div><label class="f">Payment amount (₹)</label>'
     + '<input class="in" id="cpAmt" type="number" min="0" step="any" value="'+(c.due||'')+'"></div>'
     + '<div><label class="f">Payment date</label><input class="in" id="cpDate" type="date" value="'+dVal+'"></div></div>'
-    + '<label class="checkRow"><input type="checkbox" id="cpHisab"><span>Hisab-e khorcha hisebe jog koro'
+    + '<label class="checkRow"><input type="checkbox" id="cpHisab" checked><span>Hisab-e khorcha hisebe jog koro'
     + '<small>Category: Credit Card Bill · Note: '+esc(c.name)+'</small></span></label>'
     + '<div class="actions"><button class="btn ghost" onclick="closeModal()">Cancel</button>'
     + '<button class="btn good" onclick="saveCardPay(\''+id+'\')">✓ Bill paid mark koro</button></div>');
@@ -2182,7 +2340,7 @@ function saveCardPay(id){
   S.emiPayments.push({ id:uid(), kind:'card', cardId:id, month:monthKeyOf(date),
     date:date, amount:amt, entryId:entryId, updatedAt:now() });
   touch(); closeModal(); go(view);
-  toast(c.name+' bill paid: '+fmt(amt)+' ✓ Baki due '+fmt(c.due));
+  toast(c.name+' bill paid: '+fmt(amt)+' ✓ Baki due '+fmt(c.due)+(entryId?' · Hisab-e khorcha jog holo':''));
 }
 
 /* ================= Reports ================= */
