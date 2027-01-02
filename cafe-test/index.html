@@ -369,6 +369,8 @@ body:not(.dark) .barCol.cur .bar .bv{color:#fff}
 .rowItem .t2{font-size:var(--fs-14);color:var(--muted)}
 .amt{font-weight:700;font-size:var(--fs-16);white-space:nowrap;text-align:right;letter-spacing:-.01em}
 .amt .sub{display:block;font-size:var(--fs-12);font-weight:600;color:var(--muted)}
+.amt.bakiAmt{color:var(--warn)}
+.amt .sub.bakiNote{color:var(--warn);white-space:normal;max-width:190px;margin-left:auto;line-height:1.3}
 .rowItem .btn.sm{padding:var(--sp-1) 12px}
 .pill{display:inline-block;padding:4px var(--sp-1);border-radius:var(--r-pill);
  font-size:var(--fs-12);font-weight:700;line-height:var(--lh-head);
@@ -1422,12 +1424,16 @@ function bakiStack(){
 function recentRow(e){
   var cust = e.customerId ? byId('customers', e.customerId) : null;
   var isExp = e.type === 'expense';
+  var isBaki = !isExp && e.pay==='Baki';
+  var amtCls = isExp ? 'neg' : (isBaki ? 'bakiAmt' : 'pos');
+  var amtTxt = isExp ? '−'+fmt(e.amount) : (isBaki ? 'Baki '+fmt(e.amount) : '+'+fmt(e.amount));
+  var bakiSub = isBaki ? '<span class="sub bakiNote">' + (partialText(e) || 'income-e jog hoyni — taka pele jog hobe') + '</span>' : '';
   return '<div class="rowItem"><div class="catIc">' + catIcon(e.category, isExp) + '</div>'
     + '<div class="grow"><div class="t1">' + esc(e.category)
     + (e.pay==='Baki' ? ' <span class="pill baki">BAKI</span>' : '') + '</div>'
     + '<div class="t2">' + dstr(e.date) + ' · ' + tstr(e.date) + (cust ? ' · ' + esc(cust.name) : '')
-    + (partialText(e) ? ' · ' + partialText(e) : '') + '</div></div>'
-    + '<div class="amt ' + (isExp?'neg':'pos') + '">' + (isExp?'−':'+') + fmt(e.amount)
+    + '</div></div>'
+    + '<div class="amt ' + amtCls + '">' + amtTxt + bakiSub
     + (isExp ? '' : '<span class="sub muted">Lav ' + fmt(lavOf(e)) + '</span>') + '</div></div>';
 }
 
@@ -1506,12 +1512,16 @@ var hisabFilter = { q:'', cat:'', from:'', to:'' };
 function entryRow(e){
   var cust = e.customerId ? byId('customers', e.customerId) : null;
   var isExp = e.type==='expense';
+  var isBaki = !isExp && e.pay==='Baki';
+  var amtCls = isExp ? 'neg' : (isBaki ? 'bakiAmt' : 'pos');
+  var amtTxt = isExp ? '−'+fmt(e.amount) : (isBaki ? 'Baki '+fmt(e.amount) : '+'+fmt(e.amount));
+  var bakiSub = isBaki ? '<span class="sub bakiNote">'+(partialText(e) || 'income-e jog hoyni — taka pele jog hobe')+'</span>' : '';
   return '<div class="rowItem"><div class="catIc">'+catIcon(e.category, isExp)+'</div><div class="grow"><div class="t1">'+esc(e.category)
     + (e.pay==='Baki'?' <span class="pill baki">BAKI</span>':'')
     + (e.billNo?' <span class="pill">Bill #'+e.billNo+'</span>':'')+'</div>'
     + '<div class="t2">'+dstr(e.date)+' · '+tstr(e.date)+' · '+esc(e.pay||'Cash')
-    + (cust?' · '+esc(cust.name):'')+(partialText(e)?' · '+partialText(e):'')+(e.note?' · '+esc(e.note):'')+'</div></div>'
-    + '<div class="amt '+(isExp?'neg':'pos')+'">'+(isExp?'−':'+')+fmt(e.amount)
+    + (cust?' · '+esc(cust.name):'')+(e.note?' · '+esc(e.note):'')+'</div></div>'
+    + '<div class="amt '+amtCls+'">'+amtTxt+bakiSub
     + (isExp?'':'<span class="sub muted">Lav '+fmt(lavOf(e))+' · Amar '+fmt(amarOf(e))+'</span>')+'</div>'
     + '<button class="btn sm ghost" onclick="showBill(\''+e.id+'\')" title="Bill">🧾</button>'
     + '<button class="btn sm ghost" onclick="openEntry(\''+e.id+'\')">✏️</button>'
