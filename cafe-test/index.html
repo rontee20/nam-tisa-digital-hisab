@@ -1457,6 +1457,52 @@ document.addEventListener('keydown', function(ev){
   }
 }, true);
 
+/* Enter = Save (modal form-e). Picker-e Enter = prothom result select, save na. */
+var enterSaveLockUntil = 0;
+function modalPrimaryBtn(){
+  var box = document.getElementById('modalBox'); if (!box) return null;
+  var btns = box.querySelectorAll('.actions .btn');
+  for (var i = btns.length - 1; i >= 0; i--) {
+    var b = btns[i];
+    if (b.classList.contains('ghost') || b.classList.contains('danger')) continue;
+    if ((b.tagName || '').toLowerCase() === 'a') continue;
+    return b;
+  }
+  return null;
+}
+document.addEventListener('keydown', function(ev){
+  if (ev.key !== 'Enter' || ev.isComposing) return;
+  var t = ev.target; if (!t) return;
+  var wrap = document.getElementById('modalWrap');
+  if (!wrap || !wrap.classList.contains('open')) return;
+  if (t.closest && t.closest('.custPick')) {
+    ev.preventDefault(); ev.stopPropagation();
+    var prefix = (t.id && t.id.indexOf('bk') === 0) ? 'bk' : 'en';
+    var e = custPickEls(prefix);
+    var sel = (e.hidden && e.hidden.value && e.hidden.value !== '__new')
+      ? byId('customers', e.hidden.value) : null;
+    if (sel && normSearch(e.input.value) === normSearch(sel.name)) { custPickClose(prefix); return; }
+    clearTimeout(custPickTimers[prefix]);
+    custPickRender(prefix);
+    var first = e.list ? e.list.querySelector('.custPickRow:not(.custPickNew)') : null;
+    if (first) first.click();
+    return;
+  }
+  var tag = (t.tagName || '').toLowerCase();
+  if (tag === 'textarea') return;
+  if (tag !== 'input' && tag !== 'select') return;
+  var type = (t.type || '').toLowerCase();
+  if (['checkbox','radio','file','hidden','button','submit'].indexOf(type) > -1) return;
+  var box = document.getElementById('modalBox');
+  if (!box || !box.contains(t)) return;
+  ev.preventDefault(); ev.stopPropagation();
+  var ts = Date.now();
+  if (ts < enterSaveLockUntil) return;
+  enterSaveLockUntil = ts + 600;
+  var btn = modalPrimaryBtn();
+  if (btn) btn.click();
+}, true);
+
 var partialCache = { version:-1, byPaymentId:null, byEntryId:null };
 function partialPaymentOf(e){
   if (!e) return null;

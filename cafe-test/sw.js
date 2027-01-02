@@ -1,5 +1,5 @@
 /* TISA Cyber Cafe TEST — service worker (offline cache) */
-var CACHE = 'tisa-cafe-test-v9';
+var CACHE = 'tisa-cafe-test-v10';
 var FILES = ['index.html', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', function (e) {
