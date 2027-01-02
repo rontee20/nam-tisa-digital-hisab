@@ -560,13 +560,15 @@ code.rule{display:block;background:#0a0e1a;color:#a5f3fc;border:1px solid var(--
 .custSearchWrap input:focus{outline:none;border-color:var(--accent2);background:var(--card-strong)}
 .custSearchCount{white-space:nowrap;font-weight:700}
 .custPick{position:relative}
-.custPickInput{padding-right:48px !important;min-height:48px}
-.custPickClear{position:absolute;right:4px;top:50%;transform:translateY(-50%);
- width:44px;height:44px;border:none;background:none;color:var(--muted);
+.custPickField{position:relative}
+.custPickInput{padding-right:52px !important;min-height:48px}
+.custPickClear{position:absolute;right:4px;top:50%;transform:translateY(-50%);z-index:2;
+ width:44px;height:44px;min-width:44px;border:none;background:var(--field);color:var(--text);
  font-size:var(--fs-16);cursor:pointer;display:flex;align-items:center;
  justify-content:center;border-radius:50%}
-.custPickList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;
- max-height:400px;overflow-y:auto;background:var(--strong-solid);border:1px solid var(--border);
+.custPickList{margin-top:4px;
+ max-height:240px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ background:var(--strong-solid);border:1px solid var(--border);
  border-radius:var(--r-inner);box-shadow:var(--glass-hi),var(--shadow-lg);padding:4px}
 .custPickRow{display:flex;align-items:center;gap:var(--sp-1);width:100%;min-height:48px;
  padding:var(--sp-1) var(--sp-2);border:none;background:none;color:var(--text);
@@ -1223,12 +1225,13 @@ function searchCustomers(q){
 /* Searchable customer picker (replaces plain dropdown — 243+ customers) */
 function customerPickerHtml(prefix, selectedId){
   var sel = selectedId ? byId('customers', selectedId) : null;
-  return '<div class="custPick" id="'+prefix+'PickWrap">'
+  return '<div class="custPick" id="'+prefix+'PickWrap"><div class="custPickField">'
     + '<input class="in custPickInput" id="'+prefix+'CustSearch" type="search" autocomplete="off"'
     + ' placeholder="🔍 Customer khujo (nam ba phone)" value="'+esc(sel?sel.name:'')+'"'
-    + ' oninput="custPickInput(\''+prefix+'\')" onfocus="custPickFocus(\''+prefix+'\')">'
-    + '<button type="button" class="custPickClear" id="'+prefix+'CustClear" title="Clear"'
-    + ' style="display:'+(sel?'flex':'none')+'" onclick="custPickClear(\''+prefix+'\')">✕</button>'
+    + ' oninput="custPickInput(\''+prefix+'\')" onfocus="custPickFocus(\''+prefix+'\')"'
+    + ' onpointerdown="custPickToggle(event,\''+prefix+'\')">'
+    + '<button type="button" class="custPickClear" id="'+prefix+'CustClear" title="Clear" aria-label="Customer clear koro"'
+    + ' style="display:'+(sel?'flex':'none')+'" onclick="custPickClear(\''+prefix+'\')">✕</button></div>'
     + '<input type="hidden" id="'+prefix+'Cust" value="'+esc(sel?sel.id:'')+'">'
     + '<div class="custPickList" id="'+prefix+'CustList" style="display:none"></div></div>';
 }
@@ -1248,6 +1251,7 @@ function custPickSyncNew(prefix){
     ((e.hidden && e.hidden.value) || (e.input && e.input.value)) ? 'flex' : 'none';
 }
 function custPickRender(prefix){
+  custPickCloseAll(prefix);
   var e = custPickEls(prefix); if (!e.list) return;
   var q = e.input ? e.input.value : '';
   var results = searchCustomers(q).slice(0,8);
@@ -1283,21 +1287,21 @@ function custPickFocus(prefix){
   var e = custPickEls(prefix);
   if (e.input && typeof e.input.scrollIntoView === 'function') {
     setTimeout(function(){
-      try { e.input.scrollIntoView({ block:'start', behavior:'smooth' }); } catch(err){}
+      try { e.input.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch(err){}
     }, 300);
   }
 }
 function custPickSelect(prefix, id){
   clearTimeout(custPickTimers[prefix]);
   var e = custPickEls(prefix), c = byId('customers', id); if (!c) return;
-  e.hidden.value = id; e.input.value = c.name; e.list.style.display = 'none';
+  e.hidden.value = id; e.input.value = c.name; custPickClose(prefix);
   custPickSyncNew(prefix);
 }
 function custPickNew(prefix){
   clearTimeout(custPickTimers[prefix]);
   var e = custPickEls(prefix);
   var q = e.input ? e.input.value.trim() : '';
-  e.hidden.value = '__new'; e.list.style.display = 'none';
+  e.hidden.value = '__new'; custPickClose(prefix);
   var nameEl = document.getElementById(prefix==='en' ? 'enNewName' : 'bkNewName');
   if (nameEl && q && !/^\d+$/.test(q.replace(/\s/g,''))) nameEl.value = q;
   custPickSyncNew(prefix);
@@ -1309,6 +1313,32 @@ function custPickClear(prefix){
   e.hidden.value = ''; e.input.value = '';
   custPickSyncNew(prefix); custPickRender(prefix); e.input.focus();
 }
+function custPickIsOpen(prefix){
+  var e = custPickEls(prefix);
+  return !!(e.list && e.list.style.display !== 'none' && e.list.innerHTML);
+}
+function custPickClose(prefix){
+  clearTimeout(custPickTimers[prefix]);
+  var e = custPickEls(prefix);
+  if (e.list) e.list.style.display = 'none';
+}
+function custPickCloseAll(except){
+  ['en','bk'].forEach(function(p){ if (p !== except) custPickClose(p); });
+}
+function custPickToggle(ev, prefix){
+  var e = custPickEls(prefix); if (!e.input) return;
+  if (custPickIsOpen(prefix)) { custPickClose(prefix); ev.preventDefault(); }
+  else if (document.activeElement === e.input) { custPickRender(prefix); ev.preventDefault(); }
+}
+/* Dropdown closes on outside tap / Esc — never traps the form */
+document.addEventListener('pointerdown', function(ev){
+  if (!ev.target.closest || !ev.target.closest('.custPick')) custPickCloseAll();
+}, true);
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && (custPickIsOpen('en') || custPickIsOpen('bk'))) {
+    custPickCloseAll(); ev.stopPropagation(); ev.preventDefault();
+  }
+}, true);
 
 var partialCache = { version:-1, byPaymentId:null, byEntryId:null };
 function partialPaymentOf(e){
