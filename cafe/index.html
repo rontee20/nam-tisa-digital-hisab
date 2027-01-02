@@ -29,14 +29,14 @@
  --r-card:24px;--r-inner:16px;--r-pill:999px;
  /* ---- light theme: layered glass over pastel ambient ---- */
  --bg:#e9edf7;--canvas:#ffffff;
- --card:rgba(255,255,255,.62);            /* frosted glass card */
+ --card:rgba(255,255,255,.9);             /* near-solid card (no blur = smooth scroll) */
  --card-strong:rgba(255,255,255,.86);     /* top bar / modal / login */
  --card-solid:#ffffff;                    /* no-backdrop-filter fallback */
  --strong-solid:#ffffff;
- --card2:rgba(255,255,255,.5);            /* inner glass tile */
+ --card2:rgba(255,255,255,.72);           /* inner tile */
  --text:#10142a;--muted:#5b6378;
  --border:rgba(16,20,42,.08);
- --field:rgba(255,255,255,.55);
+ --field:rgba(255,255,255,.78);
  --ink:#10142a;--inkText:#ffffff;
  --good:#15803d;--bad:#dc2626;--warn:#b45309;
  --glass-hi:inset 0 1px 0 rgba(255,255,255,.8);
@@ -48,11 +48,11 @@
 body.dark{
  /* ---- dark theme: layered glass over deep ambient ---- */
  --bg:#070b16;--canvas:#10162a;
- --card:rgba(255,255,255,.055);
+ --card:rgba(18,24,48,.94);
  --card-strong:rgba(18,24,48,.78);
  --card-solid:#121830;
  --strong-solid:#161d38;
- --card2:rgba(255,255,255,.07);
+ --card2:rgba(255,255,255,.08);
  --text:#f5f7ff;--muted:#98a1ba;
  --border:rgba(255,255,255,.09);
  --field:rgba(255,255,255,.07);
@@ -71,15 +71,11 @@ body{font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--text);
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
  background:
   radial-gradient(720px 480px at 8% -6%,color-mix(in srgb,#2dd4bf 16%,transparent),transparent 62%),
-  radial-gradient(840px 560px at 104% 4%,color-mix(in srgb,var(--accent2) 18%,transparent),transparent 62%),
-  radial-gradient(760px 520px at 46% 114%,color-mix(in srgb,#f472b6 10%,transparent),transparent 64%),
-  radial-gradient(560px 400px at 90% 90%,color-mix(in srgb,#f59e0b 8%,transparent),transparent 62%)}
+  radial-gradient(840px 560px at 104% 4%,color-mix(in srgb,var(--accent2) 18%,transparent),transparent 62%)}
 body.dark::before{
  background:
   radial-gradient(720px 480px at 8% -6%,color-mix(in srgb,#2dd4bf 20%,transparent),transparent 62%),
-  radial-gradient(840px 560px at 104% 4%,color-mix(in srgb,var(--accent2) 24%,transparent),transparent 62%),
-  radial-gradient(760px 520px at 46% 114%,color-mix(in srgb,#f472b6 13%,transparent),transparent 64%),
-  radial-gradient(560px 400px at 90% 90%,color-mix(in srgb,#f59e0b 10%,transparent),transparent 62%)}
+  radial-gradient(840px 560px at 104% 4%,color-mix(in srgb,var(--accent2) 24%,transparent),transparent 62%)}
 button,input,select,textarea{font-family:inherit;font-size:var(--fs-16)}
 h1,h2,h3{margin:0;line-height:var(--lh-head)}
 .small{font-size:var(--fs-14);color:var(--muted)}
@@ -93,8 +89,7 @@ h1,h2,h3{margin:0;line-height:var(--lh-head)}
 /* ---------- Layered glass surfaces ---------- */
 .card,.stat,.ieCard,.chartCard,.sideCard,.listCard,.loanCard,.empty{
  background:var(--card);border:1px solid var(--border);border-radius:var(--r-card);
- box-shadow:var(--glass-hi),var(--shadow);
- -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+ box-shadow:var(--glass-hi),var(--shadow)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  .card,.stat,.ieCard,.chartCard,.sideCard,.listCard,.loanCard,.empty{background:var(--card-solid)}
  .loginCard,.modal,header.topbar{background:var(--strong-solid)}
@@ -106,9 +101,9 @@ h1,h2,h3{margin:0;line-height:var(--lh-head)}
  border-radius:var(--r-pill);padding:12px var(--sp-3);font-weight:700;font-size:var(--fs-16);
  background:var(--ink);color:var(--inkText);text-decoration:none;
  box-shadow:var(--glass-hi),0 12px 24px rgba(0,0,0,.26);
- transition:transform .1s ease,box-shadow .1s ease,filter .15s ease}
+ transition:transform .1s ease,background-color .15s ease,color .15s ease}
 .btn:hover{filter:brightness(1.08)}
-.btn:active{transform:translateY(2px) scale(.985);box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.btn:active{transform:scale(.98);box-shadow:0 4px 10px rgba(0,0,0,.25)}
 .btn:focus-visible,.chip:focus-visible,.quick:focus-visible,.iconBtn:focus-visible,
 nav.bottom button:focus-visible,nav.topNav button:focus-visible{
  outline:2px solid var(--accent2);outline-offset:2px}
@@ -393,7 +388,7 @@ textarea.in{resize:vertical;min-height:64px}
  padding:var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom));
  box-shadow:var(--glass-hi),var(--shadow-lg);animation:up .22s ease;
  -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
-@keyframes up{from{transform:translateY(32px);opacity:.5}to{transform:none;opacity:1}}
+@keyframes up{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 @media(min-width:700px){#modalWrap{align-items:center;padding:var(--sp-3)}.modal{border-radius:var(--r-card)}}
 .modal h3{font-size:var(--fs-24);font-weight:700;letter-spacing:-.01em;margin-bottom:var(--sp-1)}
 .modal .actions{display:flex;gap:var(--sp-1);margin-top:var(--sp-3)}
@@ -424,11 +419,10 @@ code.rule{display:block;background:#0a0e1a;color:#a5f3fc;border:1px solid var(--
  border-radius:var(--r-inner);padding:var(--sp-2);font-size:var(--fs-12);
  overflow-x:auto;white-space:pre;margin:var(--sp-1) 0}
 #toast{position:fixed;left:50%;bottom:112px;transform:translateX(-50%) translateY(16px);z-index:300;
- background:var(--card-strong);color:var(--text);border:1px solid var(--border);
+ background:var(--strong-solid);color:var(--text);border:1px solid var(--border);
  padding:var(--sp-2) var(--sp-3);border-radius:var(--r-pill);font-weight:700;font-size:var(--fs-14);
- opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;
- box-shadow:var(--glass-hi),0 16px 40px rgba(0,0,0,.4);
- -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%)}
+ opacity:0;pointer-events:none;transition:transform .25s ease,opacity .25s ease;max-width:92vw;text-align:center;
+ box-shadow:var(--glass-hi),0 16px 40px rgba(0,0,0,.4)}
 #toast.show{opacity:1;transform:translateX(-50%)}
 @media(min-width:900px){#toast{bottom:var(--sp-4)}}
 .fab{position:fixed;right:var(--sp-2);bottom:112px;z-index:80;width:64px;height:64px;border-radius:50%;
@@ -448,7 +442,7 @@ code.rule{display:block;background:#0a0e1a;color:#a5f3fc;border:1px solid var(--
  @page{margin:12mm}
 }
 @media(hover:hover) and (pointer:fine){
- .card,.stat,.hero,.ieCard,.chartCard,.sideCard,.loanCard{transition:transform .16s ease,box-shadow .16s ease}
+ .card,.stat,.hero,.ieCard,.chartCard,.sideCard,.loanCard{transition:transform .16s ease}
  .stat:hover,.hero:hover,.ieCard:hover{transform:translateY(-4px);box-shadow:var(--glass-hi),var(--shadow-lg)}
  .hero:hover{box-shadow:var(--glass-hi),var(--heroGlow),var(--shadow-lg)}
 }
@@ -572,9 +566,8 @@ code.rule{display:block;background:#0a0e1a;color:#a5f3fc;border:1px solid var(--
  font-size:var(--fs-16);cursor:pointer;display:flex;align-items:center;
  justify-content:center;border-radius:50%}
 .custPickList{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;
- max-height:400px;overflow-y:auto;background:var(--card-strong);border:1px solid var(--border);
- border-radius:var(--r-inner);box-shadow:var(--glass-hi),var(--shadow-lg);padding:4px;
- -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+ max-height:400px;overflow-y:auto;background:var(--strong-solid);border:1px solid var(--border);
+ border-radius:var(--r-inner);box-shadow:var(--glass-hi),var(--shadow-lg);padding:4px}
 .custPickRow{display:flex;align-items:center;gap:var(--sp-1);width:100%;min-height:48px;
  padding:var(--sp-1) var(--sp-2);border:none;background:none;color:var(--text);
  cursor:pointer;text-align:left;border-radius:12px;font-family:inherit}
@@ -588,6 +581,40 @@ code.rule{display:block;background:#0a0e1a;color:#a5f3fc;border:1px solid var(--
 .custPickNew .cpName{color:var(--accent2)}
 body:not(.dark) .custPickNew .cpName{color:var(--accent)}
 .custPickEmpty{padding:var(--sp-2);color:var(--muted);font-size:var(--fs-14);text-align:center}
+
+/* ---------- Performance pass: cheap transform/opacity animation ---------- */
+.listCard .rowItem{content-visibility:auto;contain-intrinsic-size:auto 84px}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes heroIn{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes barGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes donutIn{from{opacity:0;transform:rotate(-90deg) scale(.92)}to{opacity:1;transform:rotate(-90deg) scale(1)}}
+#main.viewAnim{animation:viewIn .2s ease-out both}
+#main.viewAnim .hero{animation:heroIn .34s ease-out both}
+#main.viewAnim .bakiStack{animation:cardIn .34s .06s ease-out both}
+#main.viewAnim .dashStats .stat,#main.viewAnim .grid .stat{animation:cardIn .28s ease-out both}
+#main.viewAnim .dashStats .stat:nth-child(2),#main.viewAnim .grid .stat:nth-child(2){animation-delay:.05s}
+#main.viewAnim .dashStats .stat:nth-child(3),#main.viewAnim .grid .stat:nth-child(3){animation-delay:.1s}
+#main.viewAnim .grid .stat:nth-child(4){animation-delay:.15s}
+#main.viewAnim .grid .stat:nth-child(5){animation-delay:.2s}
+#main.viewAnim .grid .stat:nth-child(6){animation-delay:.24s}
+#main.viewAnim .dashCharts .chartCard{animation:cardIn .3s .08s ease-out both}
+#main.viewAnim .dashCharts .chartCard:nth-child(2){animation-delay:.14s}
+#main.viewAnim .incExp .ieCard{animation:cardIn .28s .04s ease-out both}
+#main.viewAnim .incExp .ieCard:nth-child(2){animation-delay:.09s}
+.barCol .bar{transform-origin:bottom;animation:barGrow .55s ease-out both}
+.barCol:nth-child(2) .bar{animation-delay:.05s}.barCol:nth-child(3) .bar{animation-delay:.1s}
+.barCol:nth-child(4) .bar{animation-delay:.15s}.barCol:nth-child(5) .bar{animation-delay:.2s}
+.barCol:nth-child(6) .bar{animation-delay:.25s}
+.donutBox svg{animation:donutIn .55s ease-out both;transform-origin:center}
+@media(hover:hover) and (pointer:fine){
+ .quick:hover{transform:translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce){
+ #main.viewAnim,#main.viewAnim .hero,#main.viewAnim .bakiStack,
+ #main.viewAnim .stat,#main.viewAnim .chartCard,#main.viewAnim .ieCard,
+ .barCol .bar,.donutBox svg{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -677,6 +704,10 @@ function defaultState(){
   };
 }
 var S = loadLocal();
+/* Performance: derived data (cash events, dues, id maps) cached per state
+   version; every mutation goes through touch()/merge and bumps it. */
+var stateVersion = 0;
+function bumpState(){ stateVersion++; }
 function loadLocal(){
   try {
     var raw = localStorage.getItem(LS_KEY);
@@ -689,7 +720,7 @@ function loadLocal(){
   return defaultState();
 }
 function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){} }
-function touch(){ S.updatedAt = now(); saveLocal(); scheduleUpload(); }
+function touch(){ bumpState(); S.updatedAt = now(); saveLocal(); scheduleUpload(); }
 
 /* ================= Utils ================= */
 function esc(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -700,7 +731,17 @@ function tstr(ts){ return new Date(ts).toLocaleTimeString('en-IN',{hour:'numeric
 function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 function startOfDay(ts){ var d=new Date(ts); d.setHours(0,0,0,0); return d.getTime(); }
 function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove('show');},2600); }
-function byId(coll,id){ return S[coll].find(function(x){return x.id===id;}); }
+var idMapCache = { version:-1, maps:{} };
+function byId(coll,id){
+  if (idMapCache.version !== stateVersion) idMapCache = { version:stateVersion, maps:{} };
+  var map = idMapCache.maps[coll];
+  if (!map) {
+    map = {};
+    (S[coll]||[]).forEach(function(x){ map[x.id] = x; });
+    idMapCache.maps[coll] = map;
+  }
+  return map[id];
+}
 function lavOf(e){ return (e.lav===null||e.lav===undefined||e.lav==='') ? (+e.amount||0) : (+e.lav||0); }
 function amarOf(e){ return (+e.amount||0) - lavOf(e); }
 function isMobile(){ return window.matchMedia('(pointer:coarse)').matches || window.innerWidth < 820; }
@@ -875,7 +916,7 @@ function syncDown(){
     if (doc.exists && doc.data().data) {
       var remote = JSON.parse(doc.data().data);
       S = mergeStates(S, remote);
-      saveLocal(); applyTheme(); go(view);
+      bumpState(); saveLocal(); applyTheme(); go(view);
     }
     return syncUp();
   }).catch(function(err){
@@ -937,8 +978,32 @@ function renderNav(){
   document.getElementById('bottomNav').innerHTML = btns;
   document.getElementById('topNav').innerHTML = btns;
 }
-function go(v){
-  view = v;
+var lastView = '';
+function reducedMotion(){
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function animateCounts(){
+  if (reducedMotion() || typeof requestAnimationFrame !== 'function') return;
+  var els = document.querySelectorAll('#main [data-count]');
+  els.forEach(function(el){
+    var target = parseFloat(el.getAttribute('data-count')) || 0;
+    if (!target) { el.textContent = fmt(target); return; }
+    var start = null, dur = 600;
+    function frame(ts){
+      if (!el.isConnected) return;
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = p >= 1 ? fmt(target) : fmt(Math.round(target * eased));
+      if (p < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+function go(v, keepScroll){
+  var y = keepScroll ? (window.scrollY || 0) : 0;
+  var switched = lastView !== v;
+  view = v; lastView = v;
   document.querySelectorAll('[data-nav]').forEach(function(b){ b.classList.toggle('active', b.dataset.nav===v); });
   document.getElementById('shopTitle').textContent = S.settings.shop || 'TISA DIGITAL SERVICES';
   var TITLES = {dashboard:'Dashboard', hisab:'Hisab', customers:'Customer & Baki', loans:'Loan & Credit Card', reports:'Report', settings:'Settings'};
@@ -950,7 +1015,13 @@ function go(v){
   else if (v==='loans') m.innerHTML = vLoans();
   else if (v==='reports') m.innerHTML = vReports();
   else if (v==='settings') m.innerHTML = vSettings();
-  window.scrollTo(0,0);
+  if (switched && !reducedMotion()) {
+    m.classList.remove('viewAnim');
+    void m.offsetWidth;
+    m.classList.add('viewAnim');
+  }
+  window.scrollTo(0, y);
+  if (v==='dashboard' && switched) animateCounts();
 }
 function openModal(html){ document.getElementById('modalBox').innerHTML = html; document.getElementById('modalWrap').classList.add('open'); }
 function closeModal(){ document.getElementById('modalWrap').classList.remove('open'); }
@@ -959,12 +1030,21 @@ function closeModal(){ document.getElementById('modalWrap').classList.remove('op
 /* Cash-basis hisab: baki taka je din paoa jabe, sei diner income/lav.
    Baki entry-r unpaid ongsho income na; partial/repayment payment-er date-e dhora hoy. */
 function round2(n){ return Math.round((+n||0)*100)/100; }
+var cashCache = { version:-1, events:null };
 function cashEvents(){
+  if (cashCache.version === stateVersion && cashCache.events) return cashCache.events;
+  var events = computeCashEvents();
+  cashCache = { version:stateVersion, events:events };
+  return events;
+}
+function computeCashEvents(){
   var events = [];
   var entryById = {};
+  var partialEntryByPaymentId = {};
   var bakiByCustomer = {};
   S.entries.forEach(function(e){
     entryById[e.id] = e;
+    if (e.partialPaymentId) partialEntryByPaymentId[e.partialPaymentId] = e;
     if (e.type!=='expense' && e.pay==='Baki' && e.customerId) {
       if (!bakiByCustomer[e.customerId]) bakiByCustomer[e.customerId] = {amount:0, lav:0};
       bakiByCustomer[e.customerId].amount += +e.amount||0;
@@ -993,7 +1073,7 @@ function cashEvents(){
     if (!(amt>0) || !isFinite(+p.date)) return;
     var linked = null;
     if (p.entryId) linked = entryById[p.entryId] || null;
-    if (!linked) linked = S.entries.find(function(e){ return e.partialPaymentId===p.id; }) || null;
+    if (!linked) linked = partialEntryByPaymentId[p.id] || null;
     var cid = p.customerId || (linked && linked.customerId) || null;
     if (linked && linked.type!=='expense' && linked.pay==='Baki') {
       var ratio = (+linked.amount>0) ? lavOf(linked)/(+linked.amount) : 1;
@@ -1026,7 +1106,12 @@ function cashEvents(){
   return events.sort(function(a,b){ return a.date-b.date; });
 }
 function cashEventsBetween(from, to){
-  return cashEvents().filter(function(ev){ return ev.date>=from && ev.date<to; });
+  var evs = cashEvents(); /* sorted by date — binary-search slice */
+  var lo = 0, hi = evs.length;
+  while (lo < hi) { var mid = (lo+hi)>>1; if (evs[mid].date < from) lo = mid+1; else hi = mid; }
+  var start = lo; hi = evs.length;
+  while (lo < hi) { var mid2 = (lo+hi)>>1; if (evs[mid2].date < to) lo = mid2+1; else hi = mid2; }
+  return evs.slice(start, lo);
 }
 function sumCashEvents(events){
   var r = {income:0,lav:0,amar:0,expense:0,count:events.length};
@@ -1040,38 +1125,74 @@ function sumCashEvents(events){
   return r;
 }
 function sumCash(from, to){ return sumCashEvents(cashEventsBetween(from, to)); }
+/* Category split = sudhu LAV (nijer/amar taka dhora hobe na) */
 function catBreakdownCash(from, to){
   var map = {};
   cashEventsBetween(from, to).forEach(function(ev){
-    if (ev.type!=='expense') map[ev.category] = round2((map[ev.category]||0) + (+ev.amount||0));
+    if (ev.type!=='expense' && (+ev.lav||0) > 0)
+      map[ev.category] = round2((map[ev.category]||0) + (+ev.lav||0));
   });
-  return Object.keys(map).map(function(k){return [k,map[k]];}).sort(function(a,b){return b[1]-a[1];});
+  return Object.keys(map).map(function(k){return [k,map[k]];})
+    .filter(function(p){return p[1]>0;})
+    .sort(function(a,b){return b[1]-a[1];});
 }
-function cashEventMatchesHisabFilter(ev){
-  if (hisabFilter.cat && ev.category!==hisabFilter.cat) return false;
+function hisabMatchSets(){
+  var words = hisabFilter.q ? normSearch(hisabFilter.q).split(' ') : null;
+  var custSet = null;
   if (hisabFilter.q) {
-    var cust = ev.customerId ? byId('customers',ev.customerId) : null;
-    var hay = normSearch(ev.category+' '+(ev.note||''));
-    var words = normSearch(hisabFilter.q).split(' ');
-    var ok = words.every(function(w){ return hay.indexOf(w)>-1; })
-      || (cust && customerMatches(cust, hisabFilter.q));
-    if (!ok) return false;
+    custSet = {};
+    S.customers.forEach(function(c){ if (customerMatches(c, hisabFilter.q)) custSet[c.id] = 1; });
   }
-  return true;
+  return { words:words, custSet:custSet };
 }
 function filteredCashEvents(from, to){
-  return cashEventsBetween(from, to).filter(cashEventMatchesHisabFilter);
+  var sets = hisabMatchSets();
+  return cashEventsBetween(from, to).filter(function(ev){
+    if (hisabFilter.cat && ev.category!==hisabFilter.cat) return false;
+    if (sets.words) {
+      var hay = normSearch(ev.category+' '+(ev.note||''));
+      var ok = sets.words.every(function(w){ return hay.indexOf(w)>-1; })
+        || (ev.customerId && sets.custSet[ev.customerId]);
+      if (!ok) return false;
+    }
+    return true;
+  });
 }
 function entriesBetween(from, to){
   return S.entries.filter(function(e){ return e.date>=from && e.date<to; });
 }
-function customerDue(cid){
-  var due = 0;
-  S.entries.forEach(function(e){ if (e.customerId===cid && e.pay==='Baki' && e.type!=='expense') due += +e.amount||0; });
-  S.payments.forEach(function(p){ if (p.customerId===cid) due -= +p.amount||0; });
-  return due;
+var duesCache = { version:-1, map:null, total:0 };
+function duesMap(){
+  if (duesCache.version === stateVersion && duesCache.map) return duesCache;
+  var map = {};
+  S.entries.forEach(function(e){
+    if (e.customerId && e.pay==='Baki' && e.type!=='expense')
+      map[e.customerId] = (map[e.customerId]||0) + (+e.amount||0);
+  });
+  S.payments.forEach(function(p){
+    if (p.customerId) map[p.customerId] = (map[p.customerId]||0) - (+p.amount||0);
+  });
+  var total = 0;
+  S.customers.forEach(function(c){ total += Math.max(0, map[c.id]||0); });
+  duesCache = { version:stateVersion, map:map, total:total };
+  return duesCache;
 }
-function totalDues(){ return S.customers.reduce(function(s,c){ return s + Math.max(0, customerDue(c.id)); }, 0); }
+function customerDue(cid){ return duesMap().map[cid] || 0; }
+function totalDues(){ return duesMap().total; }
+var custStatsCache = { version:-1, map:null };
+function customerStats(cid){
+  if (custStatsCache.version !== stateVersion || !custStatsCache.map) {
+    var map = {};
+    S.entries.forEach(function(e){
+      if (!e.customerId) return;
+      var st = map[e.customerId] || (map[e.customerId] = { spent:0, oldestBaki:null });
+      if (e.type!=='expense') st.spent += +e.amount||0;
+      if (e.pay==='Baki' && (st.oldestBaki===null || e.date < st.oldestBaki)) st.oldestBaki = e.date;
+    });
+    custStatsCache = { version:stateVersion, map:map };
+  }
+  return custStatsCache.map[cid] || { spent:0, oldestBaki:null };
+}
 
 /* ================= Customer search ================= */
 function normSearch(x){
@@ -1147,15 +1268,18 @@ function custPickRender(prefix){
   e.list.style.display = 'block';
   custPickSyncNew(prefix);
 }
-function custPickInput(prefix){
+var custPickTimers = {};
+function custPickInput(prefix, immediate){
   var e = custPickEls(prefix); if (!e.input || !e.hidden) return;
   if (e.hidden.value==='__new') e.hidden.value = '';
   var sel = e.hidden.value ? byId('customers', e.hidden.value) : null;
   if (sel && normSearch(e.input.value) !== normSearch(sel.name)) e.hidden.value = '';
-  custPickRender(prefix);
+  clearTimeout(custPickTimers[prefix]);
+  if (immediate) custPickRender(prefix);
+  else custPickTimers[prefix] = setTimeout(function(){ custPickRender(prefix); }, 120);
 }
 function custPickFocus(prefix){
-  custPickInput(prefix);
+  custPickInput(prefix, true);
   var e = custPickEls(prefix);
   if (e.input && typeof e.input.scrollIntoView === 'function') {
     setTimeout(function(){
@@ -1164,11 +1288,13 @@ function custPickFocus(prefix){
   }
 }
 function custPickSelect(prefix, id){
+  clearTimeout(custPickTimers[prefix]);
   var e = custPickEls(prefix), c = byId('customers', id); if (!c) return;
   e.hidden.value = id; e.input.value = c.name; e.list.style.display = 'none';
   custPickSyncNew(prefix);
 }
 function custPickNew(prefix){
+  clearTimeout(custPickTimers[prefix]);
   var e = custPickEls(prefix);
   var q = e.input ? e.input.value.trim() : '';
   e.hidden.value = '__new'; e.list.style.display = 'none';
@@ -1178,16 +1304,26 @@ function custPickNew(prefix){
   if (nameEl) nameEl.focus();
 }
 function custPickClear(prefix){
+  clearTimeout(custPickTimers[prefix]);
   var e = custPickEls(prefix);
   e.hidden.value = ''; e.input.value = '';
   custPickSyncNew(prefix); custPickRender(prefix); e.input.focus();
 }
 
+var partialCache = { version:-1, byPaymentId:null, byEntryId:null };
 function partialPaymentOf(e){
   if (!e) return null;
+  if (partialCache.version !== stateVersion || !partialCache.byEntryId) {
+    var byPaymentId = {}, byEntryId = {};
+    S.payments.forEach(function(p){
+      byPaymentId[p.id] = p;
+      if (p.entryId && !byEntryId[p.entryId]) byEntryId[p.entryId] = p;
+    });
+    partialCache = { version:stateVersion, byPaymentId:byPaymentId, byEntryId:byEntryId };
+  }
   var p = null;
-  if (e.partialPaymentId) p = byId('payments', e.partialPaymentId);
-  if (!p) p = S.payments.find(function(x){ return x.entryId===e.id; });
+  if (e.partialPaymentId) p = partialCache.byPaymentId[e.partialPaymentId] || null;
+  if (!p) p = partialCache.byEntryId[e.id] || null;
   return (p && (+p.amount||0)>0) ? p : null;
 }
 function partialText(e){
@@ -1279,14 +1415,14 @@ function categoryDonut(){
     ? top.map(function(c, i){
         return '<div class="li"><div class="ln">'+esc(c[0])+'</div>'
           + '<div class="lp"><i style="background:'+colors[i%colors.length]+'"></i>'
-          + Math.round(c[1]/total*100) + '%</div></div>';
+          + fmt(c[1]) + ' · ' + Math.round(c[1]/total*100) + '%</div></div>';
       }).join('')
-    : '<div class="small">Ei mash-e ekhono cash income nei.</div>';
-  return '<div class="chartCard"><div class="chartHead"><h3>Category split</h3>'
+    : '<div class="small">Ei mash-e ekhono lav nei.</div>';
+  return '<div class="chartCard"><div class="chartHead"><h3>Category split · Lav</h3>'
     + '<span class="tag">' + d.toLocaleDateString('en-IN',{month:'short'}) + '</span></div>'
     + '<div class="donutWrap"><div class="donutBox">'
     + '<svg width="158" height="158" viewBox="0 0 158 158">' + segs + '</svg>'
-    + '<div class="donutCenter"><div class="t">Total</div><div class="v">' + fmtShort(total) + '</div></div></div>'
+    + '<div class="donutCenter"><div class="t">Mot Lav</div><div class="v">' + fmtShort(total) + '</div></div></div>'
     + '<div class="legend">' + legend + '</div></div></div>';
 }
 function bakiStack(){
@@ -1343,20 +1479,21 @@ function vDashboard(){
   var h = '<div class="dashGrid"><div class="dashMain">';
   h += '<div class="dashHeroRow">'
     + '<div class="hero"><div class="lbl">Ajker Mot Income · Total balance</div>'
-    + '<div class="val">' + fmt(today.income) + '</div>'
+    + '<div class="val" data-count="' + today.income + '">' + fmt(today.income) + '</div>'
     + '<div class="sub">Ei mash-e ' + fmt(month.income) + ' cash income · ajke ' + todayEntryCount + ' ta entry</div>'
     + '<div class="heroBtns"><button class="btn black" onclick="openEntry()">＋ Notun Entry</button>'
     + '<button class="btn white" onclick="go(\'customers\')">Baki Dekho</button></div></div>'
     + '<div class="incExp">'
-    + '<div class="ieCard inc"><div class="lbl">Income</div><div class="val">+' + fmt(week.income) + '</div>'
+    + '<div class="ieCard inc"><div class="lbl">Income</div><div class="val">+<span data-count="' + week.income + '">' + fmt(week.income) + '</span></div>'
     + '<div class="sub">Ei soptaho cash income (7 din)</div>' + pctBadge(week.income, lastWeek.income, 'inc') + '</div>'
-    + '<div class="ieCard exp"><div class="lbl">Expense</div><div class="val">−' + fmt(week.expense) + '</div>'
+    + '<div class="ieCard exp"><div class="lbl">Expense</div><div class="val">−<span data-count="' + week.expense + '">' + fmt(week.expense) + '</span></div>'
     + '<div class="sub">Ei soptaho khorcha (7 din)</div>' + pctBadge(week.expense, lastWeek.expense, 'exp') + '</div>'
     + '</div></div>';
+  var duesTotal = totalDues();
   h += '<div class="dashStats">'
-    + stat('Lav (Profit) · Ajke', fmt(today.lav), 'net ' + fmt(today.net), 'p-lav', '📈')
-    + stat('Amar Taka · Ajke', fmt(today.amar), 'ajker amar taka', 'p-mint', '🏦')
-    + stat('Baki Baki', fmt(totalDues()), dueCount + ' jon customer-er baki', 'p-pink', '📌')
+    + stat('Lav (Profit) · Ajke', fmt(today.lav), 'net ' + fmt(today.net), 'p-lav', '📈', today.lav)
+    + stat('Amar Taka · Ajke', fmt(today.amar), 'ajker amar taka', 'p-mint', '🏦', today.amar)
+    + stat('Baki Baki', fmt(duesTotal), dueCount + ' jon customer-er baki', 'p-pink', '📌', duesTotal)
     + '</div>';
   h += '<div><div class="sectionTitle" style="margin-top:8px">⚡ Quick Entry — category-te tap koro</div>'
     + '<div class="quickGrid">'
@@ -1375,8 +1512,9 @@ function vDashboard(){
     + '</div></aside></div>';
   return h;
 }
-function stat(lbl, val, sub, cls, icon){
-  return '<div class="card stat '+(cls||'')+'"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div>'
+function stat(lbl, val, sub, cls, icon, count){
+  var countAttr = (count===undefined || count===null) ? '' : ' data-count="'+count+'"';
+  return '<div class="card stat '+(cls||'')+'"><div class="lbl">'+lbl+'</div><div class="val"'+countAttr+'>'+val+'</div>'
     + '<div class="sub">'+(icon?'<span class="chipIc">'+icon+'</span>':'')+'<span>'+sub+'</span></div></div>';
 }
 function quickEntry(category){
@@ -1392,6 +1530,7 @@ function findOrCreateCustomer(name, phone){
 
 /* ================= Hisab ================= */
 var hisabFilter = { q:'', cat:'', from:'', to:'' };
+var hisabLimit = 100;
 function entryRow(e){
   var cust = e.customerId ? byId('customers', e.customerId) : null;
   var isExp = e.type==='expense';
@@ -1411,36 +1550,43 @@ function entryRow(e){
     + '<button class="btn sm ghost" onclick="delEntry(\''+e.id+'\')">🗑</button></div>';
 }
 function vHisab(){
-  var cats = [];
-  S.entries.forEach(function(e){ if (cats.indexOf(e.category)<0) cats.push(e.category); });
+  var catSet = {}, cats = [];
+  S.entries.forEach(function(e){ if (!catSet[e.category]) { catSet[e.category] = 1; cats.push(e.category); } });
+  var sets = hisabMatchSets();
   var list = S.entries.filter(function(e){
     if (hisabFilter.cat && e.category!==hisabFilter.cat) return false;
     if (hisabFilter.from && e.date < new Date(hisabFilter.from).getTime()) return false;
     if (hisabFilter.to && e.date >= new Date(hisabFilter.to).getTime()+86400000) return false;
-    if (hisabFilter.q) {
-      var cust = e.customerId ? byId('customers',e.customerId) : null;
+    if (sets.words) {
       var hay = normSearch(e.category+' '+(e.note||''));
-      var words = normSearch(hisabFilter.q).split(' ');
-      var ok = words.every(function(w){ return hay.indexOf(w)>-1; })
-        || (cust && customerMatches(cust, hisabFilter.q));
+      var ok = sets.words.every(function(w){ return hay.indexOf(w)>-1; })
+        || (e.customerId && sets.custSet[e.customerId]);
       if (!ok) return false;
     }
     return true;
   }).sort(function(a,b){return b.date-a.date;});
   var cashFrom = hisabFilter.from ? new Date(hisabFilter.from).getTime() : -Infinity;
   var cashTo = hisabFilter.to ? new Date(hisabFilter.to).getTime()+86400000 : Infinity;
-  var tot = sumCashEvents(filteredCashEvents(cashFrom, cashTo));
+  var cashList = filteredCashEvents(cashFrom, cashTo);
+  var tot = sumCashEvents(cashList);
+  var dayTotals = {};
+  cashList.forEach(function(ev){
+    var dk = dayKey(ev.date);
+    var d = dayTotals[dk] || (dayTotals[dk] = { income:0, lav:0, expense:0 });
+    if (ev.type==='expense') d.expense += +ev.amount||0;
+    else { d.income += +ev.amount||0; d.lav += +ev.lav||0; }
+  });
   var h = '<div class="viewHead"><h2>📒 Hisab</h2><span class="small">Daily accounts</span><div class="spacer"></div>'
     + '<button class="btn sm ghost" onclick="openEntry(null,\'expense\')">🧾 Khorcha</button>'
     + '<button class="btn sm" onclick="openEntry()">＋ Entry</button></div>';
   h += '<div class="filters">'
-    + '<input type="search" placeholder="Khujo (category / note / customer)…" value="'+esc(hisabFilter.q)+'" oninput="hisabFilter.q=this.value;refreshHisab(this)">'
-    + '<select onchange="hisabFilter.cat=this.value;go(\'hisab\')"><option value="">Sob category</option>'
+    + '<input type="search" placeholder="Khujo (category / note / customer)…" value="'+esc(hisabFilter.q)+'" oninput="hisabFilter.q=this.value;hisabLimit=100;refreshHisab(this)">'
+    + '<select onchange="hisabFilter.cat=this.value;hisabLimit=100;go(\'hisab\')"><option value="">Sob category</option>'
     + cats.map(function(c){return '<option'+(hisabFilter.cat===c?' selected':'')+'>'+esc(c)+'</option>';}).join('') + '</select>'
-    + '<input type="date" value="'+hisabFilter.from+'" onchange="hisabFilter.from=this.value;go(\'hisab\')" title="From">'
-    + '<input type="date" value="'+hisabFilter.to+'" onchange="hisabFilter.to=this.value;go(\'hisab\')" title="To">'
+    + '<input type="date" value="'+hisabFilter.from+'" onchange="hisabFilter.from=this.value;hisabLimit=100;go(\'hisab\')" title="From">'
+    + '<input type="date" value="'+hisabFilter.to+'" onchange="hisabFilter.to=this.value;hisabLimit=100;go(\'hisab\')" title="To">'
     + ((hisabFilter.q||hisabFilter.cat||hisabFilter.from||hisabFilter.to)
-        ? '<button class="chip" onclick="hisabFilter={q:\'\',cat:\'\',from:\'\',to:\'\'};go(\'hisab\')">✕ Filter clear</button>' : '')
+        ? '<button class="chip" onclick="hisabFilter={q:\'\',cat:\'\',from:\'\',to:\'\'};hisabLimit=100;go(\'hisab\')">✕ Filter clear</button>' : '')
     + '</div>';
   h += '<div class="grid">'
     + stat('Income', fmt(tot.income), list.length+' ta entry · cash paoa')
@@ -1449,29 +1595,35 @@ function vHisab(){
     + stat('Khorcha', fmt(tot.expense), 'expense')
     + '</div>';
   if (!list.length) return h + '<div class="empty" style="margin-top:16px">Kono entry pawa gelo na.</div>';
+  var shown = list.slice(0, hisabLimit);
   var lastDay = '';
   h += '<div class="listCard">';
-  list.slice(0,300).forEach(function(e){
+  shown.forEach(function(e){
     var dk = dayKey(e.date);
     if (dk !== lastDay) {
       lastDay = dk;
-      var dayStart = startOfDay(e.date);
-      var dayTot = sumCashEvents(filteredCashEvents(dayStart, dayStart+86400000));
-      h += '<div class="dayHead"><span>'+dstr(e.date)+'</span><span class="tot">Cash Income '+fmt(dayTot.income)
-        +' · Lav '+fmt(dayTot.lav)+' · Khorcha '+fmt(dayTot.expense)+'</span></div>';
+      var dayTot = dayTotals[dk] || { income:0, lav:0, expense:0 };
+      h += '<div class="dayHead"><span>'+dstr(e.date)+'</span><span class="tot">Cash Income '+fmt(round2(dayTot.income))
+        +' · Lav '+fmt(round2(dayTot.lav))+' · Khorcha '+fmt(round2(dayTot.expense))+'</span></div>';
     }
     h += entryRow(e);
   });
   h += '</div>';
-  if (list.length>300) h += '<div class="small" style="text-align:center;margin-top:8px">Prothom 300 ta dekhano hocche — filter diye komao.</div>';
+  if (list.length > shown.length)
+    h += '<button class="btn ghost block" onclick="hisabShowMore()">Aro dekho (baki '+(list.length-shown.length)+'-ta)</button>';
   return h;
 }
+function hisabShowMore(){ hisabLimit += 200; go('hisab', true); }
+var refreshHisabTimer = null;
 function refreshHisab(input){
-  var pos = input.selectionStart, y = window.scrollY || 0;
-  go('hisab');
-  window.scrollTo(0, y);
-  var i = document.querySelector('.filters input[type=search]');
-  if (i) { i.focus(); try { i.setSelectionRange(pos,pos); } catch(e){} }
+  clearTimeout(refreshHisabTimer);
+  refreshHisabTimer = setTimeout(function(){
+    if (view !== 'hisab') return;
+    var pos = input ? input.selectionStart : null;
+    go('hisab', true);
+    var i = document.querySelector('.filters input[type=search]');
+    if (i) { i.focus(); try { if (pos!==null) i.setSelectionRange(pos,pos); } catch(e){} }
+  }, 120);
 }
 var entryType = 'income';
 function openEntry(id, type, presetCat, presetAmt, presetOpts){
@@ -1675,18 +1827,56 @@ function delEntry(id){
 
 /* ================= Customers & Dues ================= */
 var bakiSearchQ = '';
+var bakiLimit = 100;
+var refreshBakiTimer = null;
+function customerRowHtml(c){
+  var due = customerDue(c.id);
+  var st = customerStats(c.id);
+  var age = (due>0 && st.oldestBaki!==null) ? Math.floor((now()-st.oldestBaki)/86400000) : 0;
+  return '<div class="rowItem"><div class="catIc">'+esc((c.name||'?').charAt(0).toUpperCase())+'</div><div class="grow"><div class="t1">'+esc(c.name)+'</div>'
+    + '<div class="t2">'+(c.phone?esc(c.phone)+' · ':'')+'Mot kenakata '+fmt(st.spent)
+    + (due>0&&st.oldestBaki!==null?' · baki '+age+' din dhore':'')+'</div></div>'
+    + '<div class="amt '+(due>0?'neg':'pos')+'">'+(due>0?fmt(due):'✓ Clear')
+    + '<span class="sub muted">'+(due>0?'baki ache':'baki nei')+'</span></div>'
+    + '<button class="btn sm" onclick="addBaki(\''+c.id+'\')">＋ Baki</button>'
+    + (due>0?'<button class="btn sm good" onclick="openDuePay(\''+c.id+'\')">💵 Taka nao</button>':'')
+    + '<button class="btn sm ghost" onclick="waReminder(\''+c.id+'\')" title="WhatsApp reminder">💬</button>'
+    + '<button class="btn sm ghost" onclick="openCustomer(\''+c.id+'\')">✏️</button>'
+    + '<button class="btn sm ghost" onclick="delCustomer(\''+c.id+'\')">🗑</button></div>';
+}
+function bakiListHtml(sorted){
+  if (!sorted.length)
+    return '<div class="empty">Pawa gelo na — banan check koro, ba notun customer jog koro.</div>';
+  var shown = sorted.slice(0, bakiLimit);
+  var h = '<div class="listCard">' + shown.map(customerRowHtml).join('') + '</div>';
+  if (sorted.length > shown.length)
+    h += '<button class="btn ghost block" onclick="bakiShowMore()">Aro dekho (baki '+(sorted.length-shown.length)+'-jon)</button>';
+  return h;
+}
+function renderBakiList(){
+  var wrap = document.getElementById('bakiListWrap');
+  if (!wrap) return;
+  var sorted = searchCustomers(bakiSearchQ);
+  wrap.innerHTML = bakiListHtml(sorted);
+  var cnt = document.getElementById('bakiCount');
+  if (cnt) cnt.textContent = sorted.length + ' jon';
+  var clr = document.getElementById('bakiClearBtn');
+  if (clr) clr.style.display = bakiSearchQ ? 'flex' : 'none';
+}
 function refreshBakiSearch(input){
   bakiSearchQ = input.value;
-  var pos = input.selectionStart, y = window.scrollY || 0;
-  go('customers');
-  window.scrollTo(0, y);
-  var i = document.getElementById('bakiSearch');
-  if (i) { i.focus(); try { i.setSelectionRange(pos,pos); } catch(e){} }
+  bakiLimit = 100;
+  clearTimeout(refreshBakiTimer);
+  refreshBakiTimer = setTimeout(renderBakiList, 120);
 }
+function bakiShowMore(){ bakiLimit += 200; renderBakiList(); }
 function clearBakiSearch(){
+  clearTimeout(refreshBakiTimer);
   bakiSearchQ = '';
-  go('customers');
+  bakiLimit = 100;
   var i = document.getElementById('bakiSearch');
+  if (i) i.value = '';
+  renderBakiList();
   if (i) i.focus();
 }
 function vCustomers(){
@@ -1698,28 +1888,10 @@ function vCustomers(){
   h += '<div class="custSearchBar"><div class="custSearchWrap">'
     + '<input type="search" id="bakiSearch" placeholder="🔍 Customer khujo (nam ba phone)"'
     + ' value="'+esc(bakiSearchQ)+'" oninput="refreshBakiSearch(this)" autocomplete="off">'
-    + (bakiSearchQ ? '<button type="button" class="custPickClear" onclick="clearBakiSearch()" title="Clear">✕</button>' : '')
-    + '</div><span class="small custSearchCount">'+sorted.length+' jon</span></div>';
-  if (!sorted.length)
-    h += '<div class="empty">Pawa gelo na — banan check koro, ba notun customer jog koro.</div>';
-  else h += '<div class="listCard">' + sorted.map(function(c){
-    var due = customerDue(c.id);
-    var spent = S.entries.filter(function(e){return e.customerId===c.id&&e.type!=='expense';})
-      .reduce(function(s,e){return s+(+e.amount||0);},0);
-    var oldest = S.entries.filter(function(e){return e.customerId===c.id&&e.pay==='Baki';})
-      .sort(function(a,b){return a.date-b.date;})[0];
-    var age = (due>0 && oldest) ? Math.floor((now()-oldest.date)/86400000) : 0;
-    return '<div class="rowItem"><div class="catIc">'+esc((c.name||'?').charAt(0).toUpperCase())+'</div><div class="grow"><div class="t1">'+esc(c.name)+'</div>'
-      + '<div class="t2">'+(c.phone?esc(c.phone)+' · ':'')+'Mot kenakata '+fmt(spent)
-      + (due>0&&oldest?' · baki '+age+' din dhore':'')+'</div></div>'
-      + '<div class="amt '+(due>0?'neg':'pos')+'">'+(due>0?fmt(due):'✓ Clear')
-      + '<span class="sub muted">'+(due>0?'baki ache':'baki nei')+'</span></div>'
-      + '<button class="btn sm" onclick="addBaki(\''+c.id+'\')">＋ Baki</button>'
-      + (due>0?'<button class="btn sm good" onclick="openDuePay(\''+c.id+'\')">💵 Taka nao</button>':'')
-      + '<button class="btn sm ghost" onclick="waReminder(\''+c.id+'\')" title="WhatsApp reminder">💬</button>'
-      + '<button class="btn sm ghost" onclick="openCustomer(\''+c.id+'\')">✏️</button>'
-      + '<button class="btn sm ghost" onclick="delCustomer(\''+c.id+'\')">🗑</button></div>';
-  }).join('') + '</div>';
+    + '<button type="button" class="custPickClear" id="bakiClearBtn" onclick="clearBakiSearch()" title="Clear"'
+    + ' style="display:'+(bakiSearchQ?'flex':'none')+'">✕</button>'
+    + '</div><span class="small custSearchCount" id="bakiCount">'+sorted.length+' jon</span></div>';
+  h += '<div id="bakiListWrap">' + bakiListHtml(sorted) + '</div>';
   var pays = S.payments.slice().sort(function(a,b){return b.date-a.date;}).slice(0,15);
   if (pays.length) {
     h += '<div class="sectionTitle">💵 Baki ferot (recent)</div><div class="listCard">' + pays.map(function(p){
@@ -2355,7 +2527,7 @@ function vReports(){
     + stat('✅ Net (Lav − Khorcha)', fmt(tot.net), tot.net>=0?'lav hocche':'khorcha beshi')
     + stat('📌 Baki Baki', fmt(totalDues()), 'customer-der kache')
     + '</div>';
-  h += '<div class="sectionTitle">Category hisebe income — '+label+'</div><div class="card">'+barsHtml(cats)+'</div>';
+  h += '<div class="sectionTitle">Category hisebe Lav — '+label+'</div><div class="card">'+barsHtml(cats)+'</div>';
   // Month comparison: last 6 months lav
   var months = [], d = new Date();
   for (var i=5;i>=0;i--) {
@@ -2402,7 +2574,7 @@ function printReport(){
     + '<tr><td>Khorcha</td><td>'+fmt(tot.expense)+'</td></tr>'
     + '<tr><td><b>Net (Lav − Khorcha)</b></td><td><b>'+fmt(tot.net)+'</b></td></tr>'
     + '<tr><td>Baki Baki</td><td>'+fmt(totalDues())+'</td></tr></table>'
-    + '<h3>Category hisebe income</h3><table class="tbl">'
+    + '<h3>Category hisebe Lav</h3><table class="tbl">'
     + catBreakdownCash(range[0], range[1]).map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+fmt(p[1])+'</td></tr>';}).join('')
     + '</table>';
   window.print();
