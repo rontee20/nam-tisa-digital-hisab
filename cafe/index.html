@@ -256,6 +256,16 @@ nav.bottom button.active{background:#ffffff;color:#0a0e1a;box-shadow:0 8px 16px 
 .pctBadge.up{background:#a3e635;color:#1a2e05}
 .pctBadge.down{background:#f87171;color:#450a0a}
 .dashStats{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-2)}
+.sumCard{padding:var(--sp-3)}
+.sumCard h3{font-size:var(--fs-20);font-weight:700;letter-spacing:-.01em;margin-bottom:var(--sp-2)}
+.sumTbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.sumTbl th,.sumTbl td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:right;font-size:var(--fs-14);white-space:nowrap}
+.sumTbl th:first-child,.sumTbl td:first-child{text-align:left;font-weight:600}
+.sumTbl th{color:var(--muted);font-size:var(--fs-12);text-transform:uppercase;letter-spacing:.04em}
+.sumTbl tr:last-child td{border-bottom:none}
+.sumTbl .netPos{color:#4ade80;font-weight:700}
+.sumTbl .netNeg{color:#f87171;font-weight:700}
+.sumWrap{overflow-x:auto}
 @media(max-width:560px){.dashStats{grid-template-columns:1fr 1fr}.dashStats .stat:last-child{grid-column:span 2}}
 .dashCharts{display:grid;grid-template-columns:1fr;gap:var(--sp-2)}
 @media(min-width:760px){.dashCharts{grid-template-columns:1.15fr 1fr}}
@@ -1544,7 +1554,8 @@ function vDashboard(){
   var today = sumCash(t, t+86400000);
   var todayEntryCount = entriesBetween(t, t+86400000).length;
   var week = sumCash(t-6*86400000, t+86400000);
-  var lastWeek = sumCash(t-13*86400000, t-6*86400000);
+  var yesterday = sumCash(t-86400000, t);
+  var overall = sumCashEvents(cashEvents());
   var md = new Date();
   var month = sumCash(
     new Date(md.getFullYear(),md.getMonth(),1).getTime(),
@@ -1560,10 +1571,10 @@ function vDashboard(){
     + '<div class="heroBtns"><button class="btn black" onclick="openEntry()">＋ Notun Entry</button>'
     + '<button class="btn white" onclick="go(\'customers\')">Baki Dekho</button></div></div>'
     + '<div class="incExp">'
-    + '<div class="ieCard inc"><div class="lbl">Income</div><div class="val">+<span data-count="' + week.income + '">' + fmt(week.income) + '</span></div>'
-    + '<div class="sub">Ei soptaho cash income (7 din)</div>' + pctBadge(week.income, lastWeek.income, 'inc') + '</div>'
-    + '<div class="ieCard exp"><div class="lbl">Expense</div><div class="val">−<span data-count="' + week.expense + '">' + fmt(week.expense) + '</span></div>'
-    + '<div class="sub">Ei soptaho khorcha (7 din)</div>' + pctBadge(week.expense, lastWeek.expense, 'exp') + '</div>'
+    + '<div class="ieCard inc"><div class="lbl">Ajker Income</div><div class="val">+<span data-count="' + today.income + '">' + fmt(today.income) + '</span></div>'
+    + '<div class="sub">ajke cash paoa · gotokal ' + fmt(yesterday.income) + '</div>' + pctBadge(today.income, yesterday.income, 'inc') + '</div>'
+    + '<div class="ieCard exp"><div class="lbl">Ajker Khorcha</div><div class="val">−<span data-count="' + today.expense + '">' + fmt(today.expense) + '</span></div>'
+    + '<div class="sub">ajker khorcha · gotokal ' + fmt(yesterday.expense) + '</div>' + pctBadge(today.expense, yesterday.expense, 'exp') + '</div>'
     + '</div></div>';
   var duesTotal = totalDues();
   h += '<div class="dashStats">'
@@ -1571,6 +1582,7 @@ function vDashboard(){
     + stat('Amar Taka · Ajke', fmt(today.amar), 'ajker amar taka', 'p-mint', '🏦', today.amar)
     + stat('Baki Baki', fmt(duesTotal), dueCount + ' jon customer-er baki', 'p-pink', '📌', duesTotal)
     + '</div>';
+  h += hisabSummaryCard(month, week, overall);
   h += '<div><div class="sectionTitle" style="margin-top:8px">⚡ Quick Entry — category-te tap koro</div>'
     + '<div class="quickGrid">'
     + CATEGORIES.map(function(c){
@@ -1587,6 +1599,19 @@ function vDashboard(){
         : '<div class="empty">Ekhono kono entry nei.<br>Quick Entry theke prothom entry dao.</div>')
     + '</div></aside></div>';
   return h;
+}
+function hisabSummaryCard(month, week, overall){
+  function row(lbl, s){
+    return '<tr><td>' + lbl + '</td><td>' + fmt(s.income) + '</td><td>' + fmt(s.lav)
+      + '</td><td>' + fmt(s.expense) + '</td><td class="' + (s.net>=0?'netPos':'netNeg') + '">'
+      + fmt(s.net) + '</td></tr>';
+  }
+  return '<div class="card sumCard"><h3>📊 Hisab Summary</h3><div class="sumWrap">'
+    + '<table class="sumTbl"><tr><th>Somoy</th><th>Income</th><th>Lav</th><th>Khorcha</th><th>Net</th></tr>'
+    + row('Ei Mash', month)
+    + row('Shesh 7 Din', week)
+    + row('Overall (shuru theke)', overall)
+    + '</table></div></div>';
 }
 function stat(lbl, val, sub, cls, icon, count){
   var countAttr = (count===undefined || count===null) ? '' : ' data-count="'+count+'"';
