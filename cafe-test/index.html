@@ -1071,15 +1071,111 @@ function openModal(html){ document.getElementById('modalBox').innerHTML = html; 
 function closeModal(){ document.getElementById('modalWrap').classList.remove('open'); }
 
 /* ================= Calculations ================= */
-function sumEntries(list){
-  var r = {income:0,lav:0,amar:0,expense:0,count:0};
-  list.forEach(function(e){
-    if (e.type==='expense') r.expense += +e.amount||0;
-    else { r.income += +e.amount||0; r.lav += lavOf(e); r.amar += amarOf(e); }
-    r.count++;
+/* Cash-basis hisab: baki taka je din paoa jabe, sei diner income/lav.
+   Baki entry-r unpaid ongsho income na; partial/repayment payment-er date-e dhora hoy. */
+function round2(n){ return Math.round((+n||0)*100)/100; }
+function cashEvents(){
+  var events = [];
+  var entryById = {};
+  var bakiByCustomer = {};
+  S.entries.forEach(function(e){
+    entryById[e.id] = e;
+    if (e.type!=='expense' && e.pay==='Baki' && e.customerId) {
+      if (!bakiByCustomer[e.customerId]) bakiByCustomer[e.customerId] = {amount:0, lav:0};
+      bakiByCustomer[e.customerId].amount += +e.amount||0;
+      bakiByCustomer[e.customerId].lav += lavOf(e);
+    }
   });
-  r.net = r.lav - r.expense;
+  S.entries.forEach(function(e){
+    var amt = +e.amount||0;
+    if (e.type==='expense') {
+      events.push({type:'expense', date:e.date, amount:amt, lav:0, amar:0,
+        category:e.category||'Onnanno Khorcha', customerId:e.customerId||null,
+        note:e.note||'', entryId:e.id, paymentId:null});
+    } else if (e.pay!=='Baki') {
+      events.push({type:'income', date:e.date, amount:amt, lav:round2(lavOf(e)),
+        amar:round2(amarOf(e)), category:e.category||'Onnanno/Other',
+        customerId:e.customerId||null, note:e.note||'', entryId:e.id, paymentId:null});
+    }
+    /* pay==='Baki': entry date-e kono income event na — payment ele tokhon dhora hobe */
+  });
+  var paidByCustomer = {};
+  var payments = S.payments.slice().sort(function(a,b){
+    return (a.date-b.date) || String(a.id).localeCompare(String(b.id));
+  });
+  payments.forEach(function(p){
+    var amt = +p.amount||0;
+    if (!(amt>0) || !isFinite(+p.date)) return;
+    var linked = null;
+    if (p.entryId) linked = entryById[p.entryId] || null;
+    if (!linked) linked = S.entries.find(function(e){ return e.partialPaymentId===p.id; }) || null;
+    var cid = p.customerId || (linked && linked.customerId) || null;
+    if (linked && linked.type!=='expense' && linked.pay==='Baki') {
+      var ratio = (+linked.amount>0) ? lavOf(linked)/(+linked.amount) : 1;
+      ratio = Math.max(0, Math.min(1, ratio));
+      var lav = round2(amt*ratio);
+      events.push({type:'income', date:p.date, amount:amt, lav:lav,
+        amar:round2(amt-lav), category:linked.category||'Baki', customerId:cid,
+        note:p.note||linked.note||'', entryId:linked.id, paymentId:p.id});
+      if (cid) paidByCustomer[cid] = (paidByCustomer[cid]||0) + amt;
+      return;
+    }
+    if (linked && linked.type!=='expense') {
+      /* Entry nijei cash hisebe dhora hoyeche — payment abar dhore double count na */
+      if (cid) paidByCustomer[cid] = (paidByCustomer[cid]||0) + amt;
+      return;
+    }
+    /* Due repayment ("Taka nao") — payment-er date-ei income */
+    var pool = cid ? bakiByCustomer[cid] : null;
+    var total = pool ? pool.amount : 0;
+    var wratio = (pool && total>0) ? Math.max(0, Math.min(1, pool.lav/total)) : 1;
+    var already = cid ? (paidByCustomer[cid]||0) : 0;
+    var propAmt = Math.min(amt, Math.max(0, total-already));
+    var excess = amt - propAmt;
+    var lav2 = round2(propAmt*wratio + excess);
+    events.push({type:'income', date:p.date, amount:amt, lav:lav2,
+      amar:round2(amt-lav2), category:'Baki Payment', customerId:cid,
+      note:p.note||'', entryId:null, paymentId:p.id});
+    if (cid) paidByCustomer[cid] = already + amt;
+  });
+  return events.sort(function(a,b){ return a.date-b.date; });
+}
+function cashEventsBetween(from, to){
+  return cashEvents().filter(function(ev){ return ev.date>=from && ev.date<to; });
+}
+function sumCashEvents(events){
+  var r = {income:0,lav:0,amar:0,expense:0,count:events.length};
+  events.forEach(function(ev){
+    if (ev.type==='expense') r.expense += +ev.amount||0;
+    else { r.income += +ev.amount||0; r.lav += +ev.lav||0; r.amar += +ev.amar||0; }
+  });
+  r.income = round2(r.income); r.lav = round2(r.lav);
+  r.amar = round2(r.amar); r.expense = round2(r.expense);
+  r.net = round2(r.lav - r.expense);
   return r;
+}
+function sumCash(from, to){ return sumCashEvents(cashEventsBetween(from, to)); }
+function catBreakdownCash(from, to){
+  var map = {};
+  cashEventsBetween(from, to).forEach(function(ev){
+    if (ev.type!=='expense') map[ev.category] = round2((map[ev.category]||0) + (+ev.amount||0));
+  });
+  return Object.keys(map).map(function(k){return [k,map[k]];}).sort(function(a,b){return b[1]-a[1];});
+}
+function cashEventMatchesHisabFilter(ev){
+  if (hisabFilter.cat && ev.category!==hisabFilter.cat) return false;
+  if (hisabFilter.q) {
+    var cust = ev.customerId ? byId('customers',ev.customerId) : null;
+    var hay = normSearch(ev.category+' '+(ev.note||''));
+    var words = normSearch(hisabFilter.q).split(' ');
+    var ok = words.every(function(w){ return hay.indexOf(w)>-1; })
+      || (cust && customerMatches(cust, hisabFilter.q));
+    if (!ok) return false;
+  }
+  return true;
+}
+function filteredCashEvents(from, to){
+  return cashEventsBetween(from, to).filter(cashEventMatchesHisabFilter);
 }
 function entriesBetween(from, to){
   return S.entries.filter(function(e){ return e.date>=from && e.date<to; });
@@ -1215,11 +1311,6 @@ function partialText(e){
   if (!p) return '';
   return fmt(p.amount)+' dilo · '+fmt(Math.max(0,(+e.amount||0)-(+p.amount||0)))+' baki';
 }
-function catBreakdown(list){
-  var map = {};
-  list.forEach(function(e){ if (e.type!=='expense') map[e.category] = (map[e.category]||0) + (+e.amount||0); });
-  return Object.keys(map).map(function(k){return [k,map[k]];}).sort(function(a,b){return b[1]-a[1];});
-}
 function barsHtml(pairs){
   if (!pairs.length) return '<div class="empty">Ekhono kono income entry nei.</div>';
   var max = pairs[0][1] || 1;
@@ -1264,7 +1355,7 @@ function revenueFlow(){
     var md = new Date(d.getFullYear(), d.getMonth()-i, 1);
     var me = new Date(d.getFullYear(), d.getMonth()-i+1, 1);
     months.push({ label: md.toLocaleDateString('en-IN',{month:'short'}),
-      val: sumEntries(entriesBetween(md.getTime(), me.getTime())).income, cur: i===0 });
+      val: sumCash(md.getTime(), me.getTime()).income, cur: i===0 });
   }
   var max = Math.max.apply(null, months.map(function(m){return m.val;}).concat([1]));
   var bars = months.map(function(m){
@@ -1275,13 +1366,13 @@ function revenueFlow(){
       + '<div class="bm">' + m.label + '</div></div>';
   }).join('');
   return '<div class="chartCard"><div class="chartHead"><h3>Revenue flow</h3>'
-    + '<span class="tag">Monthly · Income</span></div><div class="bars">' + bars + '</div></div>';
+    + '<span class="tag">Monthly · Cash Income</span></div><div class="bars">' + bars + '</div></div>';
 }
 function categoryDonut(){
   var d = new Date();
   var from = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   var to = new Date(d.getFullYear(), d.getMonth()+1, 1).getTime();
-  var cats = catBreakdown(entriesBetween(from, to));
+  var cats = catBreakdownCash(from, to);
   var total = cats.reduce(function(s,c){return s+c[1];}, 0);
   var top = cats.slice(0,5);
   var rest = cats.slice(5).reduce(function(s,c){return s+c[1];}, 0);
@@ -1305,7 +1396,7 @@ function categoryDonut(){
           + '<div class="lp"><i style="background:'+colors[i%colors.length]+'"></i>'
           + Math.round(c[1]/total*100) + '%</div></div>';
       }).join('')
-    : '<div class="small">Ei mash-e ekhono income entry nei.</div>';
+    : '<div class="small">Ei mash-e ekhono cash income nei.</div>';
   return '<div class="chartCard"><div class="chartHead"><h3>Category split</h3>'
     + '<span class="tag">' + d.toLocaleDateString('en-IN',{month:'short'}) + '</span></div>'
     + '<div class="donutWrap"><div class="donutBox">'
@@ -1349,13 +1440,14 @@ function periodRange(p){
 }
 function vDashboard(){
   var t = startOfDay(now());
-  var today = sumEntries(entriesBetween(t, t+86400000));
-  var week = sumEntries(entriesBetween(t-6*86400000, t+86400000));
-  var lastWeek = sumEntries(entriesBetween(t-13*86400000, t-6*86400000));
+  var today = sumCash(t, t+86400000);
+  var todayEntryCount = entriesBetween(t, t+86400000).length;
+  var week = sumCash(t-6*86400000, t+86400000);
+  var lastWeek = sumCash(t-13*86400000, t-6*86400000);
   var md = new Date();
-  var month = sumEntries(entriesBetween(
+  var month = sumCash(
     new Date(md.getFullYear(),md.getMonth(),1).getTime(),
-    new Date(md.getFullYear(),md.getMonth()+1,1).getTime()));
+    new Date(md.getFullYear(),md.getMonth()+1,1).getTime());
   var dueCount = S.customers.filter(function(c){return customerDue(c.id)>0;}).length;
   var recent = S.entries.slice().sort(function(a,b){return b.date-a.date;}).slice(0,6);
 
@@ -1363,12 +1455,12 @@ function vDashboard(){
   h += '<div class="dashHeroRow">'
     + '<div class="hero"><div class="lbl">Ajker Mot Income · Total balance</div>'
     + '<div class="val">' + fmt(today.income) + '</div>'
-    + '<div class="sub">Ei mash-e ' + fmt(month.income) + ' income · ajke ' + today.count + ' ta entry</div>'
+    + '<div class="sub">Ei mash-e ' + fmt(month.income) + ' cash income · ajke ' + todayEntryCount + ' ta entry</div>'
     + '<div class="heroBtns"><button class="btn black" onclick="openEntry()">＋ Notun Entry</button>'
     + '<button class="btn white" onclick="go(\'customers\')">Baki Dekho</button></div></div>'
     + '<div class="incExp">'
     + '<div class="ieCard inc"><div class="lbl">Income</div><div class="val">+' + fmt(week.income) + '</div>'
-    + '<div class="sub">Ei soptaho income (7 din)</div>' + pctBadge(week.income, lastWeek.income, 'inc') + '</div>'
+    + '<div class="sub">Ei soptaho cash income (7 din)</div>' + pctBadge(week.income, lastWeek.income, 'inc') + '</div>'
     + '<div class="ieCard exp"><div class="lbl">Expense</div><div class="val">−' + fmt(week.expense) + '</div>'
     + '<div class="sub">Ei soptaho khorcha (7 din)</div>' + pctBadge(week.expense, lastWeek.expense, 'exp') + '</div>'
     + '</div></div>';
@@ -1442,7 +1534,9 @@ function vHisab(){
     }
     return true;
   }).sort(function(a,b){return b.date-a.date;});
-  var tot = sumEntries(list);
+  var cashFrom = hisabFilter.from ? new Date(hisabFilter.from).getTime() : -Infinity;
+  var cashTo = hisabFilter.to ? new Date(hisabFilter.to).getTime()+86400000 : Infinity;
+  var tot = sumCashEvents(filteredCashEvents(cashFrom, cashTo));
   var h = '<div class="viewHead"><h2>📒 Hisab</h2><span class="small">Daily accounts</span><div class="spacer"></div>'
     + '<button class="btn sm ghost" onclick="openEntry(null,\'expense\')">🧾 Khorcha</button>'
     + '<button class="btn sm" onclick="openEntry()">＋ Entry</button></div>';
@@ -1456,9 +1550,9 @@ function vHisab(){
         ? '<button class="chip" onclick="hisabFilter={q:\'\',cat:\'\',from:\'\',to:\'\'};go(\'hisab\')">✕ Filter clear</button>' : '')
     + '</div>';
   h += '<div class="grid">'
-    + stat('Income', fmt(tot.income), list.length+' ta entry')
-    + stat('Lav', fmt(tot.lav), 'profit')
-    + stat('Amar Taka', fmt(tot.amar), 'amar taka')
+    + stat('Income', fmt(tot.income), list.length+' ta entry · cash paoa')
+    + stat('Lav', fmt(tot.lav), 'taka paoa onujayi')
+    + stat('Amar Taka', fmt(tot.amar), 'taka paoa onujayi')
     + stat('Khorcha', fmt(tot.expense), 'expense')
     + '</div>';
   if (!list.length) return h + '<div class="empty" style="margin-top:16px">Kono entry pawa gelo na.</div>';
@@ -1468,8 +1562,9 @@ function vHisab(){
     var dk = dayKey(e.date);
     if (dk !== lastDay) {
       lastDay = dk;
-      var dayTot = sumEntries(list.filter(function(x){return dayKey(x.date)===dk;}));
-      h += '<div class="dayHead"><span>'+dstr(e.date)+'</span><span class="tot">Income '+fmt(dayTot.income)
+      var dayStart = startOfDay(e.date);
+      var dayTot = sumCashEvents(filteredCashEvents(dayStart, dayStart+86400000));
+      h += '<div class="dayHead"><span>'+dstr(e.date)+'</span><span class="tot">Cash Income '+fmt(dayTot.income)
         +' · Lav '+fmt(dayTot.lav)+' · Khorcha '+fmt(dayTot.expense)+'</span></div>';
     }
     h += entryRow(e);
@@ -2349,8 +2444,8 @@ function setReportPeriod(p){ reportPeriod = p; go('reports'); }
 function vReports(){
   var range = periodRange(reportPeriod==='today'?'today':reportPeriod);
   var list = entriesBetween(range[0], range[1]);
-  var tot = sumEntries(list);
-  var cats = catBreakdown(list);
+  var tot = sumCash(range[0], range[1]);
+  var cats = catBreakdownCash(range[0], range[1]);
   var label = {today:'Ajke', week:'Ei Soptaho (7 din)', month:'Ei Mash'}[reportPeriod];
   var h = '<div class="viewHead"><h2>📊 Report</h2><div class="spacer"></div>'
     + '<button class="btn sm ghost" onclick="exportCSV()">⬇ Excel/CSV</button>'
@@ -2360,8 +2455,8 @@ function vReports(){
         return '<button class="chip'+(reportPeriod===p[0]?' on':'')+'" onclick="setReportPeriod(\''+p[0]+'\')">'+p[1]+'</button>';
       }).join('') + '</div>';
   h += '<div class="grid">'
-    + stat('💰 Income ('+label+')', fmt(tot.income), list.length+' entry')
-    + stat('📈 Lav', fmt(tot.lav), 'profit')
+    + stat('💰 Income ('+label+')', fmt(tot.income), list.length+' entry · cash paoa')
+    + stat('📈 Lav', fmt(tot.lav), 'taka paoa onujayi')
     + stat('🏦 Amar Taka', fmt(tot.amar), 'amar taka')
     + stat('🧾 Khorcha', fmt(tot.expense), 'expense')
     + stat('✅ Net (Lav − Khorcha)', fmt(tot.net), tot.net>=0?'lav hocche':'khorcha beshi')
@@ -2373,7 +2468,7 @@ function vReports(){
   for (var i=5;i>=0;i--) {
     var md = new Date(d.getFullYear(), d.getMonth()-i, 1);
     var me = new Date(d.getFullYear(), d.getMonth()-i+1, 1);
-    var mt = sumEntries(entriesBetween(md.getTime(), me.getTime()));
+    var mt = sumCash(md.getTime(), me.getTime());
     months.push([md.toLocaleDateString('en-IN',{month:'short'})+' \''+String(md.getFullYear()).slice(2), mt.lav]);
   }
   h += '<div class="sectionTitle">📅 Mash hisebe Lav (sesh 6 mash)</div><div class="card">'
@@ -2402,8 +2497,7 @@ function download(name, content, type){
 }
 function printReport(){
   var range = periodRange(reportPeriod);
-  var list = entriesBetween(range[0], range[1]);
-  var tot = sumEntries(list);
+  var tot = sumCash(range[0], range[1]);
   var label = {today:'Ajke', week:'Ei Soptaho', month:'Ei Mash'}[reportPeriod];
   document.getElementById('printArea').innerHTML =
     '<h2 style="text-align:center">'+esc(S.settings.shop)+'</h2>'
@@ -2416,7 +2510,7 @@ function printReport(){
     + '<tr><td><b>Net (Lav − Khorcha)</b></td><td><b>'+fmt(tot.net)+'</b></td></tr>'
     + '<tr><td>Baki Baki</td><td>'+fmt(totalDues())+'</td></tr></table>'
     + '<h3>Category hisebe income</h3><table class="tbl">'
-    + catBreakdown(list).map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+fmt(p[1])+'</td></tr>';}).join('')
+    + catBreakdownCash(range[0], range[1]).map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+fmt(p[1])+'</td></tr>';}).join('')
     + '</table>';
   window.print();
 }
